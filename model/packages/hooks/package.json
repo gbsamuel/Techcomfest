@@ -1,0 +1,24 @@
+{
+  "name": "@narik-waras/hooks",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "@narik-waras/models": "0.1.0",
+    "@narik-waras/kawan-waras": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.0",
+    "react": "^18.3.0",
+    "vitest": "^2.1.0"
+  }
+}

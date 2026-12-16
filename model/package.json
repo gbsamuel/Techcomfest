@@ -1,0 +1,17 @@
+{
+  "name": "narik-waras-sementara",
+  "private": true,
+  "description": "Workspace sementara bagian A (AI & Logika) sebelum monorepo dari C siap. Struktur packages/ sama dengan monorepo final.",
+  "workspaces": [
+    "packages/*",
+    "playground"
+  ],
+  "scripts": {
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "tsc -p packages/models && tsc -p packages/shared && tsc -p packages/kawan-waras && tsc -p packages/hooks && tsc -p playground",
+    "play": "npm run dev -w playground"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}
