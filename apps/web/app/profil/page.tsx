@@ -57,7 +57,8 @@ async function ProfileContent({ searchParams }: Pick<PageProps<"/profil">, "sear
           <div className="grid gap-4 sm:grid-cols-2">
             <label>Batas narik harian (jam)
               <input className={input} name="daily_limit_hours" type="number" min="0.5" max="24" step="any"
-                defaultValue={(settings.data?.daily_limit_minutes ?? 480) / 60} required />
+                defaultValue={settings.data?.daily_limit_minutes === null ? "" : (settings.data?.daily_limit_minutes ?? 480) / 60} />
+              <span className="text-sm">Kosongkan untuk mematikan batas pribadi.</span>
             </label>
             <label>Jam berangkat biasa (WIB)
               <input className={input} name="departure_time" type="time" defaultValue={settings.data?.departure_time?.slice(0, 5)} />
@@ -65,9 +66,12 @@ async function ProfileContent({ searchParams }: Pick<PageProps<"/profil">, "sear
           </div>
           <fieldset>
             <legend className="font-medium">Jam yang biasanya sepi (WIB)</legend>
+            {quietHours.data && quietHours.data.starts_at === null && (
+              <p className="text-sm">Jam sepi saat ini dipilih per jam. Isi rentang untuk menggantinya.</p>
+            )}
             <div className="mt-2 grid gap-4 sm:grid-cols-2">
-              <label>Mulai<input className={input} name="quiet_start" type="time" defaultValue={quietHours.data?.starts_at.slice(0, 5)} /></label>
-              <label>Selesai<input className={input} name="quiet_end" type="time" defaultValue={quietHours.data?.ends_at.slice(0, 5)} /></label>
+              <label>Mulai<input className={input} name="quiet_start" type="time" defaultValue={quietHours.data?.starts_at?.slice(0, 5)} /></label>
+              <label>Selesai<input className={input} name="quiet_end" type="time" defaultValue={quietHours.data?.ends_at?.slice(0, 5)} /></label>
             </div>
           </fieldset>
           <button className={button}>Simpan pengaturan</button>

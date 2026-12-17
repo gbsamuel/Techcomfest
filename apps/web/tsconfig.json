@@ -19,7 +19,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@narik-waras/models": ["../../model/packages/models/src/index.ts"],
+      "@narik-waras/shared": ["../../model/packages/shared/src/index.ts"]
     }
   },
   "include": [

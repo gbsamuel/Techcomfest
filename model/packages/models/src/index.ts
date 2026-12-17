@@ -26,3 +26,4 @@ export * from "./mingguan/mingguan";
 export * from "./umum/stats";
 export * from "./umum/sumber";
 export * from "./umum/redact";
+export * from "./umum/clock";

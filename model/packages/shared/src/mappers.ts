@@ -4,6 +4,8 @@
  */
 import {
   calibrationFromCheckin,
+  clockDateKey,
+  clockDayStart,
   pikiranIndicator,
   predictPikiranTomorrow,
   type BlockLog,
@@ -20,9 +22,9 @@ import type { BlockLogRow, Break, Checkin, DriverSettings, IsoDate, PlanRow, Shi
 const HOUR = 3_600_000;
 
 /** Tanggal lokal "YYYY-MM-DD" dari Date/ISO. */
-export function localDate(d: Date | string): IsoDate {
+export function localDate(d: Date | string, offsetMinutes?: number): IsoDate {
   const x = typeof d === "string" ? new Date(d) : d;
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  return clockDateKey(x, offsetMinutes);
 }
 
 /**
@@ -45,15 +47,25 @@ export function sleepsFromCheckins(checkins: readonly Checkin[]): SleepEpisode[]
     .sort((a, b) => +a.start - +b.start);
 }
 
+function sleepDuration(checkin: Checkin): number | null {
+  return checkin.sleepStart && checkin.sleepEnd
+    ? Math.max(0, (+new Date(checkin.sleepEnd) - +new Date(checkin.sleepStart)) / HOUR)
+    : checkin.sleepHours ?? null;
+}
+
 /**
  * Lama tidur BIASA = median lama tidur dari catatan Cek Waras (`days` hari terakhir). null bila belum ada catatan.
  * Median dipakai karena tahan terhadap satu-dua malam yang tidak biasa.
  */
 export function usualSleepHours(checkins: readonly Checkin[], today: Date, days = 14): number | null {
   const from = +today - days * 24 * HOUR;
-  const v = sleepsFromCheckins(checkins)
-    .filter((e) => +e.end >= from && +e.end <= +today)
-    .map((e) => (+e.end - +e.start) / HOUR)
+  const v = checkins
+    .filter((c) => {
+      const end = +new Date(c.sleepEnd ?? c.at);
+      return end >= from && end <= +today;
+    })
+    .map(sleepDuration)
+    .filter((hours): hours is number => hours !== null)
     .sort((a, b) => a - b);
   if (!v.length) return null;
   const m = v.length / 2;
@@ -61,7 +73,7 @@ export function usualSleepHours(checkins: readonly Checkin[], today: Date, days 
 }
 
 /** Jam narik bersih per tanggal lokal (durasi shift − istirahat). Shift yang belum selesai diabaikan. */
-export function workedHoursByDay(shifts: readonly Shift[], breaks: readonly Break[]): Map<IsoDate, number> {
+export function workedHoursByDay(shifts: readonly Shift[], breaks: readonly Break[], offsetMinutes?: number): Map<IsoDate, number> {
   const out = new Map<IsoDate, number>();
   for (const s of shifts) {
     if (!s.endedAt) continue;
@@ -69,7 +81,7 @@ export function workedHoursByDay(shifts: readonly Shift[], breaks: readonly Brea
     const brk = breaks
       .filter((b) => b.shiftId === s.id && b.endedAt)
       .reduce((a, b) => a + (+new Date(b.endedAt!) - +new Date(b.startedAt)) / HOUR, 0);
-    const day = localDate(s.startedAt);
+    const day = localDate(s.startedAt, offsetMinutes);
     out.set(day, (out.get(day) ?? 0) + Math.max(0, dur - brk));
   }
   return out;
@@ -86,11 +98,12 @@ export function usualWorkHours(
   today: Date,
   days = 14,
   minDays = 3,
+  offsetMinutes?: number,
 ): number | null {
-  const byDay = workedHoursByDay(shifts, breaks);
+  const byDay = workedHoursByDay(shifts, breaks, offsetMinutes);
   const vals: number[] = [];
   for (let i = 1; i <= days; i++) {
-    const d = localDate(new Date(+today - i * 24 * HOUR));
+    const d = localDate(new Date(+today - i * 24 * HOUR), offsetMinutes);
     const h = byDay.get(d);
     if (h && h > 0) vals.push(h);
   }
@@ -99,11 +112,11 @@ export function usualWorkHours(
 }
 
 /** Hari berturut-turut narik (mundur dari kemarin). */
-export function consecutiveWorkDays(shifts: readonly Shift[], today: Date): number {
-  const worked = new Set(shifts.map((s) => localDate(s.startedAt)));
+export function consecutiveWorkDays(shifts: readonly Shift[], today: Date, offsetMinutes?: number): number {
+  const worked = new Set(shifts.map((s) => localDate(s.startedAt, offsetMinutes)));
   let n = 0;
   for (let i = 1; i <= 60; i++) {
-    if (worked.has(localDate(new Date(+today - i * 24 * HOUR)))) n++;
+    if (worked.has(localDate(new Date(+today - i * 24 * HOUR), offsetMinutes))) n++;
     else break;
   }
   return n;
@@ -124,20 +137,21 @@ export function dailyRecordsFrom(src: {
   breaks: readonly Break[];
   from: Date;
   to: Date;
+  timeZoneOffsetMinutes?: number;
 }): DailyRecord[] {
-  const worked = workedHoursByDay(src.shifts, src.breaks);
-  const byDay = new Map(src.checkins.map((c) => [localDate(c.at), c] as const));
+  const offset = src.timeZoneOffsetMinutes;
+  const worked = workedHoursByDay(src.shifts, src.breaks, offset);
+  const byDay = new Map(src.checkins.map((c) => [localDate(c.at, offset), c] as const));
   const out: DailyRecord[] = [];
   let consecutive = 0;
-  const start = new Date(src.from.getFullYear(), src.from.getMonth(), src.from.getDate());
+  const start = clockDayStart(src.from, offset);
   for (let t = +start; t <= +src.to; t += 24 * HOUR) {
-    const d = localDate(new Date(t));
+    const d = localDate(new Date(t), offset);
     const c = byDay.get(d);
     const w = worked.get(d);
     const workHours = w !== undefined ? w : c ? 0 : null;
     consecutive = workHours && workHours > 0 ? consecutive + 1 : workHours === 0 ? 0 : consecutive;
-    const sleepHours =
-      c?.sleepStart && c.sleepEnd ? Math.max(0, (+new Date(c.sleepEnd) - +new Date(c.sleepStart)) / HOUR) : null;
+    const sleepHours = c ? sleepDuration(c) : null;
     out.push({
       date: d,
       workHours,
@@ -166,6 +180,7 @@ const INDICATOR_TO_LEVEL: Record<PikiranIndicator, PikiranLevel> = { hijau: "rin
 export interface PlanInputSources {
   /** Tanggal yang direncanakan (hari ini atau besok). */
   date: Date;
+  timeZoneOffsetMinutes?: number;
   settings: DriverSettings;
   /** Riwayat Cek Waras (beberapa hari terakhir, termasuk hari ini bila ada). */
   checkins: readonly Checkin[];
@@ -184,45 +199,47 @@ export interface PlanInputSources {
  */
 export function toPlanInput(src: PlanInputSources): PlanInput {
   const sleeps = sleepsFromCheckins(src.checkins);
-  const day = localDate(src.date);
-  const todayCheckin = src.checkins.find((c) => localDate(c.at) === day);
+  const offset = src.timeZoneOffsetMinutes;
+  const day = localDate(src.date, offset);
+  const todayCheckin = src.checkins.find((c) => localDate(c.at, offset) === day);
   const chronotype = src.settings.chronotype ?? "menengah";
+  const clock = { chronotype, timeZoneOffsetMinutes: offset };
   let { pikiran, prediksiPikiranTinggi } = src;
   if (pikiran === undefined || prediksiPikiranTinggi === undefined) {
     const isToday = !!todayCheckin;
     const to = isToday ? src.date : new Date(+src.date - 24 * HOUR); // riwayat sampai hari sebelum hari yang direncanakan
-    const records = dailyRecordsFrom({ checkins: src.checkins, shifts: src.shifts, breaks: src.breaks, from: new Date(+to - 27 * 24 * HOUR), to });
+    const records = dailyRecordsFrom({ ...src, from: new Date(+to - 27 * 24 * HOUR), to });
     const sum = pikiranSummary(records);
     pikiran ??= INDICATOR_TO_LEVEL[sum.indicator];
     prediksiPikiranTinggi ??= sum.prediction.level === "tinggi";
   }
-  const alertness = todayCheckin
-    ? { chronotype, ...calibrationFromCheckin(sleeps, new Date(todayCheckin.at), todayCheckin.kss, { chronotype }) }
-    : { chronotype };
+  const alertness = todayCheckin?.kss != null
+    ? { ...clock, ...calibrationFromCheckin(sleeps, new Date(todayCheckin.at), todayCheckin.kss, clock) }
+    : clock;
   return {
-    date: new Date(src.date.getFullYear(), src.date.getMonth(), src.date.getDate()),
+    date: clockDayStart(src.date, offset),
     startHour: src.settings.usualStartHour,
     dailyLimitHours: src.settings.dailyLimitHours,
-    usualWorkHours: usualWorkHours(src.shifts, src.breaks, src.date),
+    usualWorkHours: usualWorkHours(src.shifts, src.breaks, src.date, undefined, undefined, offset),
     sleeps,
     usualSleepHours: usualSleepHours(src.checkins, src.date),
     alertness,
     quietHours: src.settings.quietHours,
     pikiran,
     prediksiPikiranTinggi,
-    consecutiveWorkDays: consecutiveWorkDays(src.shifts, src.date),
+    consecutiveWorkDays: consecutiveWorkDays(src.shifts, src.date, offset),
   };
 }
 
 /** Jadwal → baris tabel `plans` (waktu ISO). */
 export function planToRow(
   plan: Plan,
-  meta: { id: Uuid; userId: Uuid; source: "auto" | "edited"; pikiran: PikiranLevel | null; prediksiPikiranTinggi: boolean; now?: Date },
+  meta: { id: Uuid; userId: Uuid; source: "auto" | "edited"; pikiran: PikiranLevel | null; prediksiPikiranTinggi: boolean; now?: Date; timeZoneOffsetMinutes?: number },
 ): PlanRow {
   return {
     id: meta.id,
     userId: meta.userId,
-    date: localDate(plan.date),
+    date: localDate(plan.date, meta.timeZoneOffsetMinutes),
     blocks: plan.blocks.map((b) => ({ ...b, start: b.start.toISOString(), end: b.end.toISOString() })),
     reasons: plan.reasons,
     capHours: plan.capHours,

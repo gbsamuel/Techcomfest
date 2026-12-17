@@ -16,6 +16,7 @@
  */
 import { SEVERE_KSS, simulateAlertness, type AlertnessOptions, type AlertnessPoint, type SleepEpisode } from "./alertness";
 import { isQuietAt } from "./jam-sepi";
+import { clockDayStart, clockHour } from "../umum/clock";
 
 export type PikiranLevel = "ringan" | "sedang" | "berat";
 
@@ -130,10 +131,8 @@ export const SCHEDULE_RULES = Object.freeze({
 
 const MIN = 60_000;
 
-const atHour = (date: Date, hour: number) => {
-  const d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
-  return new Date(+d + Math.round(hour * 60) * MIN);
-};
+const atHour = (date: Date, hour: number, offset?: number) =>
+  new Date(+clockDayStart(date, offset) + Math.round(hour * 60) * MIN);
 
 interface Slot {
   start: Date;
@@ -165,10 +164,11 @@ export function buildPlan(input: PlanInput): Plan {
   const minStretchSlots = Math.round((R.minStretchBeforeBreakHours * 60) / R.slotMinutes);
 
   // K4: batas waktu selesai
-  const nextStart = atHour(new Date(+input.date + 24 * 60 * MIN), input.nextStartHour ?? input.startHour);
+  const offset = input.alertness?.timeZoneOffsetMinutes;
+  const nextStart = atHour(new Date(+input.date + 24 * 60 * MIN), input.nextStartHour ?? input.startHour, offset);
   const latestBedtime = new Date(+nextStart - R.minSleepHours * 60 * MIN);
   const latestEnd = new Date(+latestBedtime - R.windDownMinutes * MIN);
-  const dayStart = atHour(input.date, input.startHour);
+  const dayStart = atHour(input.date, input.startHour, offset);
 
   // Tidur malam SEBELUM hari itu: kalau belum tercatat (merencanakan besok), pakai lama tidur BIASA pengemudi
   // (median catatannya, dari mapper) yang berakhir sebelum jam mulai. Bila belum ada catatan: 7 jam = batas
@@ -189,7 +189,7 @@ export function buildPlan(input: PlanInput): Plan {
   // Model kewaspadaan untuk hari itu (dengan tidur malam berikutnya diasumsikan sesuai jadwal).
   const points = simulateAlertness(
     [...input.sleeps, ...assumedPrior, { start: latestBedtime, end: nextStart }],
-    atHour(input.date, 0),
+    atHour(input.date, 0, offset),
     nextStart,
     { ...input.alertness, stepMin: R.slotMinutes },
   );
@@ -204,7 +204,7 @@ export function buildPlan(input: PlanInput): Plan {
     const start = new Date(t);
     const mid = new Date(t + slotMs / 2);
     const kss = kssAt(mid);
-    const hour = mid.getHours() + mid.getMinutes() / 60;
+    const hour = clockHour(mid, offset);
     slots.push({ start, kss, drowsy: kss >= SEVERE_KSS, quiet: isQuietAt(input.quietHours ?? [], hour) });
   }
 
@@ -312,7 +312,7 @@ export function buildPlan(input: PlanInput): Plan {
   }
 
   return {
-    date: atHour(input.date, 0),
+    date: atHour(input.date, 0, offset),
     blocks,
     workHours: (worked * R.slotMinutes) / 60,
     capHours: cap,

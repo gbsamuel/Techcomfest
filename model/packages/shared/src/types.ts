@@ -90,12 +90,14 @@ export interface Checkin {
   /** Waktu Cek Waras dibuka/selesai. */
   at: IsoDateTime;
   /** Karolinska Sleepiness Scale 1–9. */
-  kss: number;
+  kss: number | null;
   /** 1 tenang · 2 cukup tenang · 3 biasa · 4 agak tertekan · 5 sangat tertekan; null = dilewati. */
   mood: 1 | 2 | 3 | 4 | 5 | null;
   /** Perkiraan tidur semalam (dari jam Selesai → jam Cek Waras), dikonfirmasi pengemudi. */
   sleepStart: IsoDateTime | null;
   sleepEnd: IsoDateTime | null;
+  /** Durasi yang dilaporkan bila jam tidur dan bangun belum tercatat. */
+  sleepHours?: number | null;
   sleepSource: "auto" | "confirmed" | "edited" | null;
   /** Kemarin terasa berat/ringan (opsional). */
   yesterday: "berat" | "ringan" | null;
