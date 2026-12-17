@@ -1,0 +1,40 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+apps/web/.next/
+apps/web/out/
+
+# Build artifacts
+dist/
+*.tsbuildinfo
+
+# Environment files (never commit secrets)
+.env
+.env.local
+.env.*.local
+
+# Testing
+coverage/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Supabase local temp
+supabase/.branches/
+supabase/.temp/
+
+# Local dev JSON DB
+.local-db/
+apps/web/.local-db/
+
+# Claude Code (pengaturan pribadi)
+.claude/settings.local.json
+
+# Vercel
+.vercel
