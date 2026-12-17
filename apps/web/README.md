@@ -12,10 +12,11 @@ Tes Reaksi berlangsung 3 menit dan bisa dibuka dari hasil Cek Waras. Ringkasan h
 
 Narik mencatat sesi melalui **Mulai → Jeda → Lanjut → Selesai**. Halaman menampilkan waktu narik di luar jeda, waktu istirahat, dan rekap sesi terakhir.
 
+Di **Beranda → Jadwal Waras**, pengemudi dengan persetujuan data kesehatan aktif dapat menyusun jadwal hari ini atau besok. Isi jam berangkat di Profil terlebih dahulu. Jadwal memakai riwayat tidur, Cek Waras, shift, dan jeda. Jika riwayat yang relevan belum tersedia, halaman belum menampilkan Prediksi Pikiran. Pengemudi dapat menyimpan pergeseran yang lolos validasi model A.
+
 | Fitur dalam pengembangan | Tujuan |
 | --- | --- |
 | Pulang Tenang | Membantu pengemudi menutup hari dengan jeda napas setelah melihat rekap sesi narik. |
-| Jadwal Waras | Memberi saran kapan memulai, beristirahat, dan pulang berdasarkan kondisi serta kebiasaan pengemudi. |
 | Lega | Menyediakan latihan singkat dan akses bantuan saat pengemudi merasa terbebani. |
 | Kawan Waras | Membantu pengemudi memahami fitur dan menanyakan ringkasan aktivitasnya. |
 | Peringatan Waras | Mengingatkan pengemudi tentang waktu istirahat atau pulang melalui pemberitahuan singkat. |
@@ -41,7 +42,7 @@ Aplikasi memakai Next.js App Router, TypeScript, Tailwind CSS, dan Supabase Auth
 Buka **Beranda → Profil** untuk menyimpan aplikasi ojol, batas jam harian, jam berangkat, satu rentang jam sepi harian, dan pilihan persetujuan. Matikan persetujuan data kesehatan untuk menghentikan penyimpanan baru. Akun yang belum mengisi persetujuan Profil masih dapat memberi persetujuan per isian Cek Waras.
 
 - **Hapus akun.** Atur `SUPABASE_SERVICE_ROLE_KEY` pada server. Alur saat ini meminta kata sandi akun email dan konfirmasi eksplisit. Relasi database menghapus catatan milik akun saat akun dihapus.
-- **PHQ-4.** Panggil `recordPhq4Scores(gad2, phq2)` dari alur server setelah skoring A. Simpan hanya skor. Fungsi database memeriksa persetujuan kesehatan dan membatasi satu catatan per 14 hari.
+- **PHQ-4.** Panggil `recordPhq4Scores(gad2, phq2, outcome)` dari alur server setelah skoring A. Simpan kedua skor dan hasil model. Fungsi database memeriksa persetujuan kesehatan dan membatasi satu catatan per 14 hari.
 - **Komunitas.** Pengurus dapat membuat baris `communities` miliknya dan membagikan kode undangan. Anggota bergabung lewat `join_community` setelah memberi persetujuan. `community_weekly_work` mengembalikan rata-rata jam kerja pekan lalu di luar jeda untuk pengurus, jika setidaknya 10 anggota yang menyetujui ikut menyumbang data.
 - **Web Push.** Atur `NEXT_PUBLIC_VAPID_PUBLIC_KEY` dan aktifkan persetujuan notifikasi untuk mendaftarkan perangkat dari Profil. Pencabutan persetujuan menghapus langganan server. Pengiriman dan jadwal pengingat belum aktif.
 
@@ -83,6 +84,14 @@ npm.cmd run dev -- --hostname 127.0.0.1
 Buka [Narik Waras di localhost](http://127.0.0.1:3000/). Di macOS atau Linux, gunakan `npm` sebagai pengganti `npm.cmd` dan `cp .env.example .env.local` untuk membuat konfigurasi pertama kali.
 
 Terapkan migrasi yang belum berjalan dari [supabase/migrations](../../supabase/migrations) sesuai urutan nama file. Migrasi Profil, PHQ-4, Komunitas, dan Web Push dijalankan setelah migrasi perluasan Cek Waras dan penyimpanan Tes Reaksi.
+
+Lihat [kontrak data Supabase](../../supabase/model-data-contract.md) untuk pemetaan paket model PR #9 dan cara menguji migrasinya.
+
+### Job Jadwal Waras
+
+Terapkan `20261217150000_save_jadwal_waras.sql` setelah migrasi kontrak data. Di database uji, jalankan [jadwal_waras.sql](../../supabase/tests/jadwal_waras.sql) hingga `jadwal_waras = PASS`. Tes memeriksa izin akun, penyimpanan ulang, dan perlindungan jadwal yang sudah diedit.
+
+`/api/jobs/jadwal-waras` membuat jadwal dan Prediksi Pikiran untuk tanggal besok dalam WIB. `vercel.json` menjadwalkannya setiap malam pada jam 22 WIB (`15:00 UTC`). Pada paket Hobby, Vercel dapat memanggilnya kapan saja dalam jam yang dijadwalkan. Tambahkan `SUPABASE_SERVICE_ROLE_KEY` dan `CRON_SECRET` pada environment Production. Server memakai kunci Supabase untuk menulis jadwal dan prediksi, sementara pembacaan lewat halaman web memakai sesi pengguna. Jika menguji job secara manual, gunakan endpoint di deployment uji dan header `Authorization: Bearer <CRON_SECRET>`.
 
 Repositori menyertakan `.env.example` dengan nama variabel dan nilai kosong. Git mengabaikan `.env.local`. Supabase menyediakan publishable key untuk aplikasi klien. Simpan kata sandi, kunci admin Supabase, dan token akses di luar Git serta di luar variabel berawalan `NEXT_PUBLIC_`. [Panduan API key Supabase](https://supabase.com/docs/guides/getting-started/api-keys)
 

@@ -26,6 +26,8 @@
  * Hasilnya perkiraan pola rata-rata manusia → dikalibrasi tiap pagi dengan KSS laporan pengemudi.
  */
 
+import { clockHour } from "../umum/clock";
+
 export const TPM = Object.freeze({
   /** Asimtot atas S (ha / U). [A][B] */
   upper: 14.3,
@@ -89,6 +91,7 @@ export interface AlertnessPoint {
 
 export interface AlertnessOptions {
   chronotype: Chronotype;
+  timeZoneOffsetMinutes?: number;
   /** Resolusi simulasi (menit). */
   stepMin: number;
   /**
@@ -116,13 +119,10 @@ export const ALERTNESS_DEFAULTS: Readonly<AlertnessOptions> = Object.freeze({
   kssOffsetHalfLifeH: 4,
 });
 
-/** Jam desimal waktu lokal (0–24). */
-const hourOfDay = (d: Date) => d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
-
 /** Proses C pada jam tertentu. [A] */
-export function circadian(d: Date, chronotype: Chronotype = "menengah"): number {
+export function circadian(d: Date, chronotype: Chronotype = "menengah", timeZoneOffsetMinutes?: number): number {
   const p = CIRCADIAN_PHASE[chronotype];
-  return TPM.circadianAmplitude * Math.cos(((hourOfDay(d) - p) * Math.PI) / 12);
+  return TPM.circadianAmplitude * Math.cos(((clockHour(d, timeZoneOffsetMinutes) - p) * Math.PI) / 12);
 }
 
 /** S setelah melek selama dtH jam. [A] */
@@ -172,7 +172,7 @@ export function simulateAlertness(
     const asleep = asleepAt(t);
     if (t >= +from) {
       const d = new Date(t);
-      const c = circadian(d, o.chronotype);
+      const c = circadian(d, o.chronotype, o.timeZoneOffsetMinutes);
       const alertness = s + c;
       const off =
         o.kssOffsetAt === undefined
@@ -231,10 +231,11 @@ export function calibrationFromCheckin(
   sleeps: readonly SleepEpisode[],
   checkinAt: Date,
   reportedKss: number,
-  options: Partial<Pick<AlertnessOptions, "chronotype">> = {},
+  options: Pick<Partial<AlertnessOptions>, "chronotype" | "timeZoneOffsetMinutes"> = {},
 ): { kssOffset: number; kssOffsetAt: Date } {
   const pts = simulateAlertness(sleeps, new Date(+checkinAt - 30 * 60_000), new Date(+checkinAt + 30 * 60_000), {
     chronotype: options.chronotype ?? ALERTNESS_DEFAULTS.chronotype,
+    timeZoneOffsetMinutes: options.timeZoneOffsetMinutes,
     stepMin: 5,
   });
   const raw = morningKssOffset(pts, checkinAt, reportedKss);

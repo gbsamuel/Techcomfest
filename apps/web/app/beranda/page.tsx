@@ -40,7 +40,7 @@ function Icon({ name }: { name: IconName }) {
 const features = [
   { name: "Narik", icon: "road", tone: "teal", href: "/narik" },
   { name: "Pulang Tenang", icon: "moon", tone: "indigo", description: "Tutup sesi dengan rekap singkat dan jeda napas setelah narik." },
-  { name: "Jadwal Waras", icon: "calendar", tone: "amber", description: "Lihat saran waktu mulai, istirahat, dan pulang berdasarkan pola harianmu." },
+  { name: "Jadwal Waras", icon: "calendar", tone: "amber", href: "/jadwal" },
   { name: "Lega", icon: "heart", tone: "rose", description: "Temukan latihan singkat dan pilihan bantuan ketika pikiran terasa berat." },
   { name: "Kawan Waras", icon: "chat", tone: "indigo", description: "Tanyakan cara pakai aplikasi atau minta ringkasan aktivitasmu." },
   { name: "Peringatan Waras", icon: "bell", tone: "amber", description: "Terima pengingat singkat untuk beristirahat atau pulang." },

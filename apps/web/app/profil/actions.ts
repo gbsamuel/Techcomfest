@@ -18,13 +18,13 @@ export async function saveDriverSettings(form: FormData) {
   const apps = [...new Set(form.getAll("ride_apps"))];
   const hours = form.get("daily_limit_hours");
   const enteredMinutes = typeof hours === "string" ? Number(hours) * 60 : NaN;
-  const limit = Math.round(enteredMinutes);
+  const limit = hours === "" ? null : Math.round(enteredMinutes);
   const departure = timeValue(form.get("departure_time"));
   const quietStart = timeValue(form.get("quiet_start"));
   const quietEnd = timeValue(form.get("quiet_end"));
   if (
     apps.some((app) => typeof app !== "string" || !Object.hasOwn(rideApps, app)) ||
-    !Number.isFinite(limit) || Math.abs(enteredMinutes - limit) > 0.000001 || limit < 30 || limit > 1440 ||
+    (limit !== null && (!Number.isFinite(limit) || Math.abs(enteredMinutes - limit) > 0.000001 || limit < 30 || limit > 1440)) ||
     departure === undefined || quietStart === undefined || quietEnd === undefined ||
     (quietStart === null) !== (quietEnd === null) || (quietStart !== null && quietStart === quietEnd)
   ) redirect("/profil?status=isian");
