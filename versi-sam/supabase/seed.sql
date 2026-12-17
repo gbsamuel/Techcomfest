@@ -1,0 +1,16 @@
+-- =============================================================================
+-- Narik Waras — Seed Data Awal (Tahap 1: kerangka akun demo)
+-- Data demo lengkap 30 hari & >=10 anggota komunitas akan diisi di Tahap 11.
+--
+-- Catatan: Akun demo di Supabase Auth dibuat lewat Dashboard atau script admin
+-- menggunakan email & password dari variabel lingkungan server (.env):
+--   DEMO_DRIVER_EMAIL / DEMO_DRIVER_PASSWORD
+--   DEMO_ORGANIZER_EMAIL / DEMO_ORGANIZER_PASSWORD
+-- =============================================================================
+
+-- Contoh menandai akun demo jika sudah dibuat di auth.users:
+-- update public.profiles set is_demo = true, role = 'driver', display_name = 'Pak Budi (Contoh)'
+-- where id = '<UUID_DEMO_DRIVER>';
+--
+-- update public.profiles set is_demo = true, role = 'organizer', display_name = 'Mas Joko (Contoh)'
+-- where id = '<UUID_DEMO_ORGANIZER>';

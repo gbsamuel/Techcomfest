@@ -1,0 +1,160 @@
+@import "tailwindcss";
+@source "../../../../packages/ui/src";
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  font-family: var(--font-plus-jakarta), system-ui, -apple-system, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  background-color: #FAF7F2;
+  color: #17231E;
+}
+
+/* Hijau tua utama (#123B2E) dengan gradasi halus + tekstur grain tipis */
+.bg-hero-grain {
+  background-color: #123B2E;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140' viewBox='0 0 140 140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E"),
+    linear-gradient(155deg, #164738 0%, #123B2E 52%, #0C2920 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ===== Narik Waras: identitas =====
+   Hijau tua tim (#123B2E) sebagai warna utama, hijau limau dari karakter sebagai aksen,
+   huruf Plus Jakarta Sans tim, dan "garis marka" putus-putus sebagai ciri khas. */
+@theme {
+  --color-ink: #14241E;
+  --color-ink-2: #34463F;
+  --color-sub: #5E6E67;
+  --color-faint: #9AA7A1;
+  --color-fill: rgba(18, 59, 46, 0.07);
+  --color-hair: rgba(18, 59, 46, 0.10);
+  --color-brand: #123B2E;
+  --color-brand-2: #1B4E3E;
+  --color-lime: #CFEA5A;
+  --color-lime-2: #B4D234;
+  --color-mint: #E4F1EA;
+  --color-accent: #1F7A5C;
+  --color-ok: #2FA866;
+  --color-warn: #C98418;
+  --color-stop: #D9463E;
+}
+
+@theme inline {
+  --font-nw: var(--font-plus-jakarta), -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+}
+
+@layer components {
+/* Latar terang dengan cahaya limau dan mint, supaya efek kaca terlihat. */
+.nw-ambient {
+  /* Latar khas: hijau sage lembut + jalan berliku bermarka (aset sendiri). */
+  background:
+    radial-gradient(60% 36% at 8% 0%, rgba(207, 234, 90, 0.40), transparent 70%),
+    radial-gradient(50% 34% at 100% 14%, rgba(120, 205, 170, 0.32), transparent 70%),
+    radial-gradient(70% 40% at 50% 100%, rgba(255, 214, 180, 0.22), transparent 70%),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520' viewBox='0 0 520 520'><g fill='none' stroke='%23123B2E' stroke-opacity='.045' stroke-width='26'><path transform='translate(-520 0)' d='M0 130 C 87 40 173 40 260 130 S 433 220 520 130'/><path transform='translate(0 0)' d='M0 130 C 87 40 173 40 260 130 S 433 220 520 130'/><path transform='translate(520 0)' d='M0 130 C 87 40 173 40 260 130 S 433 220 520 130'/><path transform='translate(-520 0)' d='M0 390 C 87 470 173 470 260 390 S 433 310 520 390'/><path transform='translate(0 0)' d='M0 390 C 87 470 173 470 260 390 S 433 310 520 390'/><path transform='translate(520 0)' d='M0 390 C 87 470 173 470 260 390 S 433 310 520 390'/></g><g fill='none' stroke='%23123B2E' stroke-opacity='.08' stroke-width='2.5' stroke-dasharray='14.097 12.084'><path transform='translate(-520 0)' d='M0 130 C 87 40 173 40 260 130 S 433 220 520 130'/><path transform='translate(0 0)' d='M0 130 C 87 40 173 40 260 130 S 433 220 520 130'/><path transform='translate(520 0)' d='M0 130 C 87 40 173 40 260 130 S 433 220 520 130'/><path transform='translate(-520 0)' d='M0 390 C 87 470 173 470 260 390 S 433 310 520 390'/><path transform='translate(0 0)' d='M0 390 C 87 470 173 470 260 390 S 433 310 520 390'/><path transform='translate(520 0)' d='M0 390 C 87 470 173 470 260 390 S 433 310 520 390'/></g></svg>") 0 0 / 520px 520px repeat,
+    #E6EEE2;
+  background-attachment: fixed;
+}
+.nw-ambient-dark {
+  background:
+    radial-gradient(80% 45% at 50% 0%, rgba(207, 234, 90, 0.16), transparent 70%),
+    radial-gradient(60% 35% at 100% 100%, rgba(80, 190, 150, 0.16), transparent 70%),
+    #0B1D16;
+}
+.nw-brand-panel {
+  background:
+    radial-gradient(70% 50% at 15% 10%, rgba(207, 234, 90, 0.22), transparent 70%),
+    radial-gradient(60% 50% at 100% 100%, rgba(80, 190, 150, 0.22), transparent 70%),
+    #123B2E;
+}
+
+.nw-glass {
+  background: rgba(255, 255, 255, 0.66);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 14px 34px -18px rgba(18, 59, 46, 0.22);
+}
+.nw-glass-dark {
+  background: rgba(255, 255, 255, 0.07);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* Garis marka: ciri khas Narik Waras */
+.nw-marka { height: 4px; border-radius: 4px; background: repeating-linear-gradient(90deg, #CFEA5A 0 14px, transparent 14px 24px); }
+.nw-marka-brand { background-image: repeating-linear-gradient(90deg, #123B2E 0 14px, transparent 14px 24px); }
+.nw-marka-v { width: 3px; border-radius: 3px; background: repeating-linear-gradient(180deg, #CFEA5A 0 10px, transparent 10px 17px); }
+.nw-marka-run { animation: nw-run 1.2s linear infinite; }
+
+.nw-btn { display: flex; align-items: center; justify-content: center; gap: .5rem; border-radius: 9999px; font-weight: 700; letter-spacing: -0.01em; transition: transform .18s ease, background-color .2s ease, opacity .2s ease, box-shadow .2s ease; }
+.nw-btn:active { transform: scale(.97); }
+.nw-btn:focus-visible, .nw-press:focus-visible { outline: 3px solid #B4D234; outline-offset: 2px; }
+.nw-btn-primary { background: #123B2E; color: #fff; box-shadow: 0 10px 22px -12px rgba(18, 59, 46, .6); }
+.nw-btn-primary:hover { background: #1B4E3E; }
+.nw-btn-lime { background: #CFEA5A; color: #123B2E; box-shadow: 0 10px 22px -12px rgba(150, 190, 40, .7); }
+.nw-btn-lime:hover { background: #C3E043; }
+.nw-btn-light { background: #fff; color: #123B2E; }
+.nw-press { transition: transform .18s ease; }
+.nw-press:active { transform: scale(.97); }
+
+/* Gelembung ucapan Kawan Waras */
+.nw-bubble { position: relative; }
+.nw-bubble::before { content: ""; position: absolute; left: -7px; top: 18px; width: 14px; height: 14px; background: inherit; border-left: inherit; border-bottom: inherit; transform: rotate(45deg); border-radius: 0 0 0 4px; }
+
+}
+
+@keyframes nw-run { from { background-position: 0 0; } to { background-position: 24px 0; } }
+@keyframes nw-dash { to { stroke-dashoffset: -44; } }
+@keyframes nw-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes nw-breath { 0%, 100% { transform: scale(.62); } 50% { transform: scale(1); } }
+@keyframes nw-float { from { transform: translateY(0); } to { transform: translateY(-6px); } }
+@keyframes nw-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes nw-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes nw-live { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+@keyframes nw-dot { 0%, 80%, 100% { opacity: .3; } 40% { opacity: 1; } }
+@keyframes nw-drift { from { transform: translateY(0); } to { transform: translateY(24px); } }
+.nw-anim-in { animation: nw-in .4s cubic-bezier(.2,.8,.2,1) both; }
+
+/* Karakter: kedip, lirik, ganti ekspresi, gerak badan */
+@keyframes nw-blink { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
+@keyframes nw-look { 0%, 35% { transform: translate(0, 0); } 45%, 65% { transform: translate(2.4px, 0); } 75%, 100% { transform: translate(-1.8px, 0.6px); } }
+@keyframes nw-face-in { 0% { opacity: 0; transform: scale(0.8); } 60% { opacity: 1; transform: scale(1.06); } 100% { transform: none; } }
+@keyframes nw-z { 0% { opacity: 0; transform: translate(0, 4px); } 30%, 70% { opacity: 1; } 100% { opacity: 0; transform: translate(4px, -7px); } }
+@keyframes nw-bounce { 0%, 100% { transform: translateY(0) scale(1, 1); } 30% { transform: translateY(-5px) scale(.97, 1.03); } 55% { transform: translateY(0) scale(1.04, .96); } 70% { transform: translateY(0) scale(1, 1); } }
+@keyframes nw-bob { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-4deg); } }
+@keyframes nw-sway { 0%, 100% { transform: rotate(-5deg) translateY(1px); } 50% { transform: rotate(5deg); } }
+@keyframes nw-droop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.5px) scale(1.01, .98); } }
+@keyframes nw-tear { 0% { opacity: 0; transform: translateY(-3px) scale(.6); } 20% { opacity: 1; transform: none; } 80% { opacity: 1; transform: translateY(9px); } 100% { opacity: 0; transform: translateY(12px); } }
+@keyframes nw-sweat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+@keyframes nw-brow { 0%, 88%, 100% { transform: translateY(0); } 92% { transform: translateY(-2.5px); } }
+.nw-blink, .nw-face-in, .nw-tear, .nw-sweat, .nw-brow { transform-box: fill-box; transform-origin: center; }
+.nw-bounce, .nw-bob, .nw-sway, .nw-droop { transform-box: fill-box; transform-origin: 50% 100%; }
+.nw-blink { animation: nw-blink 4.5s ease-in-out infinite; }
+.nw-look { animation: nw-look 7s ease-in-out infinite; }
+.nw-face-in { animation: nw-face-in .45s cubic-bezier(.2, .8, .2, 1) both; }
+.nw-z { animation: nw-z 2.6s ease-in-out infinite; }
+.nw-z-2 { animation-delay: 1.1s; }
+.nw-bounce { animation: nw-bounce 1.6s cubic-bezier(.3, .7, .4, 1) infinite; }
+.nw-bob { animation: nw-bob 3.2s ease-in-out infinite; }
+.nw-sway { animation: nw-sway 4.5s ease-in-out infinite; }
+.nw-droop { animation: nw-droop 3s ease-in-out infinite; }
+.nw-tear { animation: nw-tear 2.4s ease-in infinite; }
+.nw-sweat { animation: nw-sweat 1.6s ease-in-out infinite; }
+.nw-brow { animation: nw-brow 6s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .nw-blink, .nw-look, .nw-z, .nw-bounce, .nw-bob, .nw-sway, .nw-droop, .nw-tear, .nw-sweat, .nw-brow { animation: none; }
+}
