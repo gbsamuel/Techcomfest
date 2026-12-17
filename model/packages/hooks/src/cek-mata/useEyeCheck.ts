@@ -109,7 +109,10 @@ export function useEyeCheck(options: UseEyeCheckOptions = {}) {
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const optsRef = useRef(options);
-  optsRef.current = options;
+  // Opsi terbaru dibaca callback (preload/start); diperbarui setelah render, bukan saat render (aturan React 19).
+  useEffect(() => {
+    optsRef.current = options;
+  });
   const calibRef = useRef<EyeCalibration | null>(options.calibration ?? null);
 
   const workerRef = useRef<Worker | null>(null);
