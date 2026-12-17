@@ -1,8 +1,30 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { assessEyeFatigue, buildEyeBaseline, FATIGUE_LABEL, GUIDANCE_TEXT, type EyeMetrics } from "@narik-waras/models";
+import { useEyeCheck } from "@/lib/cek-mata/useEyeCheck";
 import { saveReaction } from "./actions";
+
+// Cek Mata (opsional): riwayat metrik mata disimpan di perangkat untuk garis dasar pribadi.
+// Hanya angka — tidak ada gambar yang disimpan atau dikirim. Tabel eye_metrics di Supabase belum ada.
+const EYE_HISTORY_KEY = "nw-eye-history";
+const EYE_CALIBRATION_KEY = "nw-eye-calibration";
+function loadEyeHistory(): EyeMetrics[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(EYE_HISTORY_KEY) ?? "[]");
+    return Array.isArray(v) ? v : [];
+  } catch {
+    return [];
+  }
+}
+function loadCalibration() {
+  try {
+    return JSON.parse(localStorage.getItem(EYE_CALIBRATION_KEY) ?? "null");
+  } catch {
+    return null;
+  }
+}
 
 type Device = "touch" | "pointer";
 type Result = { median: number; lapses: number; attempts: number; falseStarts: number };
@@ -21,6 +43,33 @@ export function ReactionTest({ date, progress }: { date: string; progress: Progr
   const run = useRef({ end: 0, stimulus: 0, reactions: [] as number[], misses: 0, falseStarts: 0 });
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const clock = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const [useCamera, setUseCamera] = useState(false);
+  const [eyeResult, setEyeResult] = useState<{ metrics: EyeMetrics; history: EyeMetrics[] } | null>(null);
+  const eye = useEyeCheck({ calibration: typeof window === "undefined" ? null : loadCalibration() });
+  const eyeStop = eye.stop;
+
+  // Muat model lebih awal hanya bila pengemudi memilih memakai kamera.
+  useEffect(() => {
+    if (useCamera) eye.preload().catch(() => {});
+  }, [useCamera, eye]);
+
+  // Tes selesai / terputus → hentikan kamera & nilai mata. Garis dasar = sesi SEBELUM sesi ini.
+  // Sesi yang terputus tidak masuk riwayat (tidak lengkap).
+  const finishEye = useCallback(
+    (saveToHistory: boolean) => {
+      const metrics = eyeStop();
+      if (!metrics) return;
+      const history = loadEyeHistory();
+      setEyeResult({ metrics, history });
+      if (!saveToHistory) return;
+      try {
+        localStorage.setItem(EYE_HISTORY_KEY, JSON.stringify([...history, metrics].slice(-30)));
+      } catch {
+        /* penyimpanan penuh: hasil tetap tampil */
+      }
+    },
+    [eyeStop],
+  );
 
   function stopTimers() {
     clearTimeout(timer.current);
@@ -32,6 +81,7 @@ export function ReactionTest({ date, progress }: { date: string; progress: Progr
     const interrupt = () => {
       if (document.hidden && run.current.end) {
         stopTimers();
+        finishEye(false);
         setPhase("interrupted");
       }
     };
@@ -40,7 +90,7 @@ export function ReactionTest({ date, progress }: { date: string; progress: Progr
       document.removeEventListener("visibilitychange", interrupt);
       stopTimers();
     };
-  }, []);
+  }, [finishEye]);
 
   function scheduleTarget() {
     setPhase("waiting");
@@ -59,6 +109,12 @@ export function ReactionTest({ date, progress }: { date: string; progress: Progr
     }, 1000 + Math.random() * 3000);
   }
 
+  async function startWithEye() {
+    setEyeResult(null);
+    if (useCamera) await eye.start(); // kamera ditolak / tidak ada → Tes Reaksi tetap jalan
+    start();
+  }
+
   function start() {
     setDevice(window.matchMedia("(pointer: coarse)").matches ? "touch" : "pointer");
     run.current = { end: performance.now() + duration, stimulus: 0, reactions: [], misses: 0, falseStarts: 0 };
@@ -72,6 +128,7 @@ export function ReactionTest({ date, progress }: { date: string; progress: Progr
       if (remaining) return;
 
       stopTimers();
+      finishEye(true);
       const { reactions, misses, falseStarts } = run.current;
       const sorted = reactions.toSorted((a, b) => a - b);
       if (sorted.length) {
@@ -113,8 +170,28 @@ export function ReactionTest({ date, progress }: { date: string; progress: Progr
     }
   }
 
+  const withEye = (content: ReactNode) => (
+    <div className="grid gap-4">
+      {useCamera && (
+        <div className="flex items-center gap-3 text-sm">
+          <video ref={eye.videoRef} playsInline muted className="h-14 w-20 shrink-0 rounded-lg bg-[#143e36] object-cover" aria-label="Pratinjau kamera Cek Mata" />
+          <p role="status">
+            {eye.status === "running"
+              ? GUIDANCE_TEXT[eye.live.guidance]
+              : eye.status === "denied"
+                ? "Izin kamera ditolak. Tes Reaksi tetap jalan tanpa Cek Mata."
+                : eye.status === "unsupported" || eye.status === "error"
+                  ? `Kamera tidak bisa dipakai${eye.error ? `: ${eye.error}` : ""}. Tes Reaksi tetap jalan.`
+                  : "Cek Mata siap. Gambar diproses di HP-mu dan tidak disimpan atau dikirim."}
+          </p>
+        </div>
+      )}
+      {content}
+    </div>
+  );
+
   if (phase === "waiting" || phase === "target") {
-    return (
+    return withEye(
       <div className="grid gap-4">
         <p className="tabular-nums">{Math.floor(seconds / 60)}:{String(seconds % 60).padStart(2, "0")} tersisa</p>
         <button onClick={respond} className="grid min-h-64 touch-manipulation place-items-center rounded-3xl bg-[#143e36] text-white" aria-label="Area respons tes">
@@ -122,16 +199,33 @@ export function ReactionTest({ date, progress }: { date: string; progress: Progr
         </button>
         <button className="w-fit py-2 underline" onClick={() => {
           stopTimers();
+          finishEye(false);
           setPhase("interrupted");
         }}>Batalkan tes</button>
       </div>
     );
   }
 
+  const fatigue = eyeResult ? assessEyeFatigue(eyeResult.metrics, buildEyeBaseline(eyeResult.history)) : null;
+  // Tidak pernah hijau: Cek Mata hanya boleh menaikkan kewaspadaan (NARIK-WARAS-FINAL.md bag. 7.1).
+  const eyeCard = fatigue && (
+    <section className={`grid gap-1 rounded-2xl border p-4 ${fatigue.level === "lelah" ? "border-red-300 bg-red-50" : fatigue.level === "agak_lelah" ? "border-amber-300 bg-amber-50" : "border-stone-200 bg-stone-50"}`} aria-label="Hasil Cek Mata">
+      <h2 className="font-semibold">{FATIGUE_LABEL[fatigue.level]}</h2>
+      {fatigue.reasons.length > 0 && (
+        <ul className="list-disc pl-5 text-sm">
+          {fatigue.reasons.map((r) => <li key={r}>{r}</li>)}
+        </ul>
+      )}
+      {fatigue.info.length > 0 && <p className="text-sm opacity-80">Info (tidak menentukan hasil): {fatigue.info.join(" · ")}</p>}
+      {fatigue.note && <p className="text-sm">{fatigue.note}</p>}
+    </section>
+  );
+
   if (phase === "finished" && result) {
     const days = progress && Math.min(7, progress[device].days + Number(!progress[device].doneToday));
-    return (
+    return withEye(
       <div className="grid gap-4">
+        {eyeCard}
         <dl className="grid grid-cols-2 gap-3">
           <div><dt>Median waktu reaksi</dt><dd className="font-semibold">{result.median} ms</dd></div>
           <div><dt>Respons lambat atau terlewat</dt><dd className="font-semibold">{result.lapses} dari {result.attempts}</dd></div>
@@ -157,8 +251,13 @@ export function ReactionTest({ date, progress }: { date: string; progress: Progr
     );
   }
 
-  return (
+  return withEye(
     <div className="grid gap-4">
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={useCamera} onChange={(e) => setUseCamera(e.target.checked)} />
+        <span>Pakai Cek Mata (kamera depan) selama tes untuk melihat tanda lelah dari mata. Opsional.</span>
+      </label>
+      {eyeCard}
       <p>Ketuk area tes secepatnya saat titik muncul. Tes berlangsung 3 menit. Mulai saat kamu sudah berhenti dan bisa fokus.</p>
       {progress ? (
         <p className="text-sm">Catatan dasar · layar sentuh {progress.touch.days}/7 hari · mouse {progress.pointer.days}/7 hari</p>
@@ -167,7 +266,7 @@ export function ReactionTest({ date, progress }: { date: string; progress: Progr
       )}
       {phase === "interrupted" && <p role="status">Tes terputus. Mulai lagi saat siap.</p>}
       {phase === "finished" && <p role="status">Belum ada respons yang tercatat. Kamu bisa mengulang tes.</p>}
-      <button className={button} onClick={start}>Mulai Tes Reaksi</button>
+      <button className={button} onClick={startWithEye}>Mulai Tes Reaksi</button>
     </div>
   );
 }
