@@ -1,5 +1,5 @@
 // SALINAN dari model/packages/hooks/src/cek-mata/eye-worker.ts (memakai React 19 milik web).
-// Ubah di model/ dulu, lalu salin ke sini supaya keduanya tetap sama.
+// Build Next.js menyajikan loader dan WASM dari paket MediaPipe yang terpasang.
 /// <reference lib="webworker" />
 /**
  * Web worker Cek Mata: menjalankan MediaPipe Face Landmarker di luar thread utama
@@ -12,7 +12,7 @@ import { FaceLandmarker, FilesetResolver } from "@mediapipe/tasks-vision";
 import { earFromLandmarks, poseFromMatrix } from "@narik-waras/models";
 
 export type EyeWorkerIn =
-  | { type: "init"; wasmBase: string; modelUrl: string }
+  | { type: "init"; wasmBase?: string; modelUrl: string }
   | { type: "frame"; bitmap: ImageBitmap; tMs: number }
   | { type: "close" };
 
@@ -60,8 +60,13 @@ function measureBrightness(bitmap: ImageBitmap): number | null {
   }
 }
 
-async function init(wasmBase: string, modelUrl: string) {
-  const fileset = await FilesetResolver.forVisionTasks(wasmBase, true);
+async function init(wasmBase: string | undefined, modelUrl: string) {
+  const fileset = wasmBase
+    ? await FilesetResolver.forVisionTasks(wasmBase)
+    : {
+        wasmLoaderPath: new URL("@mediapipe/tasks-vision/vision_wasm_internal.js", import.meta.url).href,
+        wasmBinaryPath: new URL("@mediapipe/tasks-vision/vision_wasm_internal.wasm", import.meta.url).href,
+      };
   const make = (delegate: "GPU" | "CPU") =>
     FaceLandmarker.createFromOptions(fileset, {
       baseOptions: { modelAssetPath: modelUrl, delegate },
