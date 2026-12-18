@@ -1,7 +1,9 @@
 "use server";
 
+import { createHmac } from "node:crypto";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { getAuthOrigin } from "@/lib/supabase/auth-origin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -75,6 +77,35 @@ export async function signIn(formData: FormData) {
     if (error.code === "invalid_credentials" || error.code === "email_not_confirmed") {
       redirect("/masuk?error=credentials");
     }
+    redirect("/masuk?error=unavailable");
+  }
+
+  redirect("/beranda");
+}
+
+const DEMO_EMAIL = "demo@narik-waras.example";
+
+/** Satu akun demo bersama untuk juri. Kata sandinya diturunkan di server dan tidak pernah dikirim ke browser. */
+export async function signInDemo() {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY?.trim();
+  const supabase = await createSupabaseServerClient(true);
+  const admin = createSupabaseAdminClient();
+  if (!secret || !supabase || !admin) {
+    redirect("/masuk?error=unavailable");
+  }
+
+  const account = {
+    email: DEMO_EMAIL,
+    password: createHmac("sha256", secret).update("narik-waras-demo").digest("base64url"),
+  };
+  let { error } = await supabase.auth.signInWithPassword(account);
+  if (error?.code === "invalid_credentials") {
+    const created = await admin.auth.admin.createUser({ ...account, email_confirm: true });
+    if (created.error) console.warn("Akun demo gagal dibuat", created.error.code);
+    ({ error } = await supabase.auth.signInWithPassword(account));
+  }
+  if (error) {
+    console.warn("Masuk demo gagal", error.code);
     redirect("/masuk?error=unavailable");
   }
 

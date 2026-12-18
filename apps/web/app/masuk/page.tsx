@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { signIn } from "@/app/auth/actions";
+import { signIn, signInDemo } from "@/app/auth/actions";
 import { accountButton, accountInput, accountPanel } from "@/components/account-ui";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -84,6 +84,10 @@ export default function LoginPage({ searchParams }: PageProps<"/masuk">) {
           <Suspense fallback={<p role="status">Menyiapkan halaman masuk.</p>}>
             <LoginForm searchParams={searchParams} />
           </Suspense>
+          <form action={signInDemo} className="mt-3">
+            <button className="nw-btn nw-btn-lime h-[50px] w-full text-[16px]">Coba tanpa daftar</button>
+          </form>
+          <p className="mt-2 text-center text-[13px] leading-snug text-sub lg:text-left">Memakai akun demo bersama. Jangan isi data pribadi.</p>
           <p className="mt-5 text-center text-sm text-sub lg:text-left">
             Belum punya akun? <Link href="/daftar" className="font-bold text-brand underline">Daftar</Link>
           </p>
