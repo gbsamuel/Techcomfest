@@ -6,27 +6,12 @@ import {
 } from '@/lib/local-dev/store';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
-interface DemoRequestBody {
-  role?: 'driver' | 'organizer';
-}
-
-export async function POST(request: Request) {
-  let body: DemoRequestBody = {};
-  try {
-    body = (await request.json()) as DemoRequestBody;
-  } catch {
-    return NextResponse.json(
-      { error: 'Permintaan tidak valid.' },
-      { status: 400 }
-    );
-  }
-
-  const targetRole = body.role === 'organizer' ? 'organizer' : 'driver';
-  const redirectTo = targetRole === 'organizer' ? '/komunitas' : '/beranda';
+export async function POST() {
+  const redirectTo = '/beranda';
 
   // Jika development lokal tanpa Supabase, pakai database JSON lokal (.local-db/)
   if (isLocalDevDbActive()) {
-    const profile = getLocalDemoProfile(targetRole);
+    const profile = getLocalDemoProfile();
     const response = NextResponse.json({ redirectTo, localMode: true });
     response.cookies.set(LOCAL_SESSION_COOKIE, profile.id, {
       httpOnly: true,
@@ -37,14 +22,8 @@ export async function POST(request: Request) {
     return response;
   }
 
-  const email =
-    targetRole === 'organizer'
-      ? process.env.DEMO_ORGANIZER_EMAIL
-      : process.env.DEMO_DRIVER_EMAIL;
-  const password =
-    targetRole === 'organizer'
-      ? process.env.DEMO_ORGANIZER_PASSWORD
-      : process.env.DEMO_DRIVER_PASSWORD;
+  const email = process.env.DEMO_DRIVER_EMAIL;
+  const password = process.env.DEMO_DRIVER_PASSWORD;
 
   if (!email || !password) {
     return NextResponse.json(

@@ -3,6 +3,7 @@
 import { detectCrisis, FACTOR_TEXT } from "@narik-waras/models";
 import { dayStart, shiftDay, dateKey } from "@/lib/jadwal/planner";
 import { readPlannerResults } from "@/lib/jadwal/data";
+import { askGemini, geminiAppQuestion } from "@/lib/kawan-waras/gemini";
 import { askOpenAI } from "@/lib/kawan-waras/openai";
 import { getSummary, getTrends } from "@/lib/kawan-waras/read-tools";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -10,15 +11,16 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const noMatch = "Aku bisa bantu menemukan jadwal, perkiraan beban pikiran, ringkasan narik, ringkasan tidur, dan pengaturan profil.";
 const timeLabel = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 const blockLabels = { narik: "Narik", istirahat: "Istirahat", tidur: "Tidur" };
-const intents = ["jadwal-hari-ini", "jadwal-besok", "prediksi-hari-ini", "prediksi-besok", "narik", "tidur", "profil", "umum"] as const;
+const intents = ["jadwal-hari-ini", "jadwal-besok", "prediksi-hari-ini", "prediksi-besok", "narik", "narik-hari-ini", "tidur", "tidur-hari-ini", "profil", "umum"] as const;
 type Intent = typeof intents[number];
+type SummaryIntent = "narik" | "narik-hari-ini" | "tidur" | "tidur-hari-ini";
 
 const instructions = [
   "Kamu memahami pertanyaan untuk Kawan Waras, asisten aplikasi Narik Waras untuk pengemudi ojol.",
   "Berikan satu objek JSON tanpa Markdown dengan field intent dan reply.",
   "Pilih intent: " + intents.join(", ") + ".",
   "Gunakan jadwal atau prediksi untuk pertanyaan tentang rencana kerja atau perkiraan beban pikiran. Default ke besok jika tanggal tidak disebut.",
-  "Gunakan narik dan tidur hanya untuk pertanyaan tentang ringkasan minggu ini. Gunakan profil untuk pertanyaan pengaturan akun.",
+  "Gunakan narik dan tidur untuk ringkasan minggu ini, serta narik-hari-ini dan tidur-hari-ini untuk catatan hari ini. Gunakan profil untuk pengaturan akun.",
   "Untuk intent selain umum, isi reply dengan string kosong. Server akan mengambil data dan menjawab sendiri.",
   "Untuk umum, beri balasan singkat dan ramah dalam bahasa Indonesia, khusus seputar penggunaan aplikasi atau dukungan ringan terkait kegiatan narik.",
   "Jangan mengarang data pribadi, mencatat perubahan, membuat diagnosis, atau memberi instruksi berbahaya. Untuk hal di luar cakupan, arahkan ke topik yang bisa dibantu.",
@@ -29,9 +31,9 @@ function localIntent(message: string): Intent {
   if (/\b(prediksi|perkiraan|beban\s+pikiran)\b/.test(message)) return today ? "prediksi-hari-ini" : "prediksi-besok";
   if (/\b(jadwal|rencana)\b/.test(message)) return today ? "jadwal-hari-ini" : "jadwal-besok";
   if (/\bprofil\b/.test(message)) return "profil";
-  if (!/\bminggu\s+ini\b/.test(message)) return "umum";
-  if (/\btidur\b/.test(message)) return "tidur";
-  if (/\b(narik|kerja)\b/.test(message)) return "narik";
+  if (!today && !/\bminggu\s+ini\b/.test(message)) return "umum";
+  if (/\btidur\b/.test(message)) return today ? "tidur-hari-ini" : "tidur";
+  if (/\b(narik|kerja)\b/.test(message)) return today ? "narik-hari-ini" : "narik";
   return "umum";
 }
 
@@ -46,23 +48,27 @@ function modelReply(text: string | null): { intent: Intent; reply: string } | nu
   }
 }
 
-async function readKawanSummary(kind: "narik" | "tidur", today: string) {
-  const monday = shiftDay(today, -(dayStart(today).getUTCDay() + 7) % 7);
-  if (kind === "narik") {
-    const result = await getSummary({ from: monday, to: today });
+async function readKawanSummary(kind: SummaryIntent, today: string) {
+  const daily = kind.endsWith("-hari-ini");
+  const from = daily ? today : shiftDay(today, -dayStart(today).getUTCDay());
+  const period = daily ? "hari ini" : "minggu ini";
+  if (kind === "narik" || kind === "narik-hari-ini") {
+    const result = await getSummary({ from, to: today });
     if (!result.ok) return "Ringkasan narik belum bisa dimuat.";
     const minutes = result.data.workMinutes;
-    return minutes === null ? "Belum ada catatan narik minggu ini."
-      : `Minggu ini kamu narik ${Math.floor(minutes / 60)} jam ${minutes % 60} menit, di luar jeda.`;
+    if (minutes === null) return "Belum ada catatan narik " + period + ".";
+    return `Total narik ${period} ${Math.floor(minutes / 60)} jam ${minutes % 60} menit, di luar jeda.`;
   }
-  const result = await getTrends({ from: monday, to: today });
+  const result = await getTrends({ from, to: today });
   if (!result.ok) return "Ringkasan tidur belum bisa dimuat.";
   const hours = result.data.averageSleepHours;
-  return hours === null ? "Belum ada catatan tidur minggu ini."
-    : `Rata-rata tidurmu ${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(hours)} jam, dari ${result.data.daysLogged} hari yang tercatat minggu ini.`;
+  if (hours === null) return "Belum ada catatan tidur " + period + ".";
+  const formattedHours = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(hours);
+  return daily ? `Cek Waras hari ini mencatat tidurmu ${formattedHours} jam.`
+    : `Rata-rata tidurmu ${formattedHours} jam, dari ${result.data.daysLogged} hari yang tercatat minggu ini.`;
 }
 
-export async function replyKawan(message: string, allowOpenAI: boolean) {
+export async function replyKawan(message: string) {
   const client = await createSupabaseServerClient();
   const userId = (await client?.auth.getClaims())?.data?.claims.sub;
   if (!client || !userId) return { text: "Masuk lagi untuk melanjutkan percakapan." };
@@ -72,17 +78,23 @@ export async function replyKawan(message: string, allowOpenAI: boolean) {
   if (detectCrisis(message).crisis) return { crisis: true } as const;
 
   const local = localIntent(message.toLowerCase());
-  const fromModel = allowOpenAI === true ? modelReply(await askOpenAI(message, instructions, 320)) : null;
+  const useGemini = Boolean(process.env.GEMINI_API_KEY?.trim());
+  const aiQuestion = useGemini ? geminiAppQuestion(message) : message;
+  const fromModel = aiQuestion
+    ? modelReply(await (useGemini ? askGemini : askOpenAI)(aiQuestion, instructions, 512))
+    : null;
   const intent = fromModel?.intent === "umum" ? local : fromModel?.intent ?? local;
   if (intent === "umum") {
-    return { text: fromModel?.reply || (allowOpenAI && !fromModel ? "Jawaban dari OpenAI belum tersedia. " + noMatch : noMatch) };
+    return { text: fromModel?.reply || (aiQuestion && !fromModel ? "Jawaban AI belum tersedia. " + noMatch : noMatch) };
   }
   if (intent === "profil") {
     return { text: "Buka menu Profil, ubah jam berangkat, aplikasi ojol, atau batas jam kerja, lalu tekan Simpan pengaturan.", href: "/profil" };
   }
 
   const today = dateKey(new Date());
-  if (intent === "narik" || intent === "tidur") return { text: await readKawanSummary(intent, today) };
+  if (intent === "narik" || intent === "narik-hari-ini" || intent === "tidur" || intent === "tidur-hari-ini") {
+    return { text: await readKawanSummary(intent, today) };
+  }
   const isTomorrow = intent.endsWith("-besok");
   const date = isTomorrow ? shiftDay(today, 1) : today;
   const when = isTomorrow ? "besok" : "hari ini";

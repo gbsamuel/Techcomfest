@@ -29,14 +29,6 @@ const SEED_PROFILES: LocalProfile[] = [
     is_demo: true,
     created_at: '2026-12-06T00:00:00.000Z',
   },
-  {
-    id: 'local-demo-organizer',
-    email: 'demo-pengurus@narikwaras.example',
-    role: 'organizer',
-    display_name: 'Mas Joko (Contoh)',
-    is_demo: true,
-    created_at: '2026-12-06T00:00:00.000Z',
-  },
 ];
 
 export function isSupabaseConfigured(): boolean {
@@ -86,13 +78,8 @@ function readOrInitDb(): LocalDevDatabase {
   }
 }
 
-export function getLocalDemoProfile(role: UserRole): LocalProfile {
-  const db = readOrInitDb();
-  const targetId =
-    role === 'organizer' ? 'local-demo-organizer' : 'local-demo-driver';
-  const found = db.profiles.find((p) => p.id === targetId);
-  if (found) return found;
-  return SEED_PROFILES.find((p) => p.id === targetId) ?? SEED_PROFILES[0];
+export function getLocalDemoProfile(): LocalProfile {
+  return getLocalProfileById(SEED_PROFILES[0].id) ?? SEED_PROFILES[0];
 }
 
 export function getLocalProfileById(id: string | undefined): LocalProfile | null {

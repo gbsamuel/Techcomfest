@@ -11,7 +11,6 @@ const PROTECTED_PREFIXES = [
   '/jadwal',
   '/lega',
   '/profil',
-  '/komunitas',
   '/api/push',
 ];
 

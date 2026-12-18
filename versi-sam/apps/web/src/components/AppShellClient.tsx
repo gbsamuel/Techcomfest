@@ -4,7 +4,6 @@ import React from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AppShell, type AppShellLinkProps } from '@narik-waras/ui';
-import type { UserRole } from '@narik-waras/models';
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { hasPublicSupabaseEnv } from '@/lib/supabase/env';
 
@@ -17,14 +16,12 @@ function NextNavLink({ href, className, children, ...rest }: AppShellLinkProps) 
 }
 
 export interface AppShellClientProps {
-  role: UserRole;
   displayName: string | null;
   isDemo: boolean;
   children: React.ReactNode;
 }
 
 export function AppShellClient({
-  role,
   displayName,
   isDemo,
   children,
@@ -45,7 +42,6 @@ export function AppShellClient({
   return (
     <AppShell
       currentPath={pathname}
-      role={role}
       displayName={displayName}
       isDemo={isDemo}
       onSignOut={handleSignOut}

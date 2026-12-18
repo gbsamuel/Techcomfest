@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type NavItemId = 'beranda' | 'narik' | 'jadwal' | 'lega' | 'profil' | 'komunitas';
+export type NavItemId = 'beranda' | 'narik' | 'jadwal' | 'lega' | 'profil';
 
 export interface NavItem {
   id: NavItemId;
@@ -15,12 +15,6 @@ export const DRIVER_NAV_ITEMS: NavItem[] = [
   { id: 'lega', label: 'Lega', href: '/lega' },
   { id: 'profil', label: 'Profil', href: '/profil' },
 ];
-
-export const ORGANIZER_NAV_ITEM: NavItem = {
-  id: 'komunitas',
-  label: 'Komunitas',
-  href: '/komunitas',
-};
 
 export interface AppShellLinkProps {
   href: string;
@@ -77,14 +71,6 @@ export function NavIcon({ id, active }: { id: NavItemId; active: boolean }) {
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} className="h-5 w-5" aria-hidden="true">
           <circle cx="12" cy="8" r="4" />
           <path strokeLinecap="round" d="M4.5 20a7.5 7.5 0 0 1 15 0" />
-        </svg>
-      );
-    case 'komunitas':
-      return (
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={strokeWidth} className="h-5 w-5" aria-hidden="true">
-          <circle cx="9" cy="9" r="3" />
-          <circle cx="16.5" cy="10.5" r="2.5" />
-          <path strokeLinecap="round" d="M3.5 19.5a5.5 5.5 0 0 1 11 0M14.5 19.5a4.5 4.5 0 0 1 6 0" />
         </svg>
       );
   }

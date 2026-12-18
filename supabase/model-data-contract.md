@@ -1,6 +1,6 @@
 # Kontrak data Narik Waras untuk integrasi model
 
-Kontrak ini menetapkan pemetaan skema Supabase ke tipe bersama PR #9. Terapkan migrasi Profil, Komunitas, dan langganan Push terlebih dahulu, lalu `20261217000000_model_data_contract.sql` dan `20261217010000_store_model_phq4_outcome.sql` secara berurutan.
+Kontrak ini menetapkan pemetaan skema Supabase ke tipe bersama PR #9. Terapkan migrasi sesuai urutan nama file, termasuk `20261217000000_model_data_contract.sql` dan `20261217010000_store_model_phq4_outcome.sql`.
 
 ## Baca dan simpan
 

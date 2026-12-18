@@ -1,7 +1,6 @@
 import React from 'react';
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
-import type { UserRole } from '@narik-waras/models';
 import {
   LOCAL_SESSION_COOKIE,
   getLocalProfileById,
@@ -27,15 +26,13 @@ export default async function AuthenticatedAppLayout({
     }
 
     return (
-      <MobileShell displayName={localProfile.display_name} role={localProfile.role}>{children}</MobileShell>
+      <MobileShell displayName={localProfile.display_name}>{children}</MobileShell>
     );
   }
 
   let user = null;
   let profile: {
-    role: UserRole;
     display_name: string | null;
-    is_demo: boolean;
   } | null = null;
 
   try {
@@ -46,15 +43,13 @@ export default async function AuthenticatedAppLayout({
     if (user) {
       const { data: profileRow } = await supabase
         .from('profiles')
-        .select('role, display_name, is_demo')
+        .select('display_name')
         .eq('id', user.id)
         .maybeSingle();
 
       if (profileRow) {
         profile = {
-          role: profileRow.role === 'organizer' ? 'organizer' : 'driver',
           display_name: profileRow.display_name,
-          is_demo: Boolean(profileRow.is_demo),
         };
       }
     }
@@ -67,6 +62,6 @@ export default async function AuthenticatedAppLayout({
   }
 
   return (
-    <MobileShell displayName={profile?.display_name ?? user.email ?? null} role={profile?.role ?? 'driver'}>{children}</MobileShell>
+    <MobileShell displayName={profile?.display_name ?? user.email ?? null}>{children}</MobileShell>
   );
 }

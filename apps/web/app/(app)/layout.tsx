@@ -12,7 +12,7 @@ async function SignedInShell({ children }: { children: ReactNode }) {
   const name = typeof claims.email === "string" ? claims.email : null;
   return (
     <TestSessionProvider key={claims.sub}>
-      <MobileShell displayName={name} role="driver">{children}</MobileShell>
+      <MobileShell displayName={name}>{children}</MobileShell>
     </TestSessionProvider>
   );
 }

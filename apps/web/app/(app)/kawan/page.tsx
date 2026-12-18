@@ -14,7 +14,6 @@ export default function KawanPage() {
   const [ketik, setKetik] = useState(false);
   const [teks, setTeks] = useState('');
   const [krisis, setKrisis] = useState(false);
-  const [allowOpenAI, setAllowOpenAI] = useState(false);
   const bawah = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -33,7 +32,7 @@ export default function KawanPage() {
     }
     setKetik(true);
     try {
-      const reply = await replyKawan(isi, allowOpenAI);
+      const reply = await replyKawan(isi);
       if ("crisis" in reply && reply.crisis) setKrisis(true);
       if ("text" in reply && reply.text) {
         setMsgs((m) => [...m, { from: "kawan", text: reply.text, href: reply.href }]);
@@ -78,7 +77,7 @@ export default function KawanPage() {
               Healing119
               <span className="text-[14px] font-normal text-white/60">Telepon 119, lalu tekan 8</span>
             </a>
-            <p className="text-sm leading-snug text-sub">Bisa juga hubungi teman, paguyuban, atau puskesmas terdekat.</p>
+            <p className="text-sm leading-snug text-sub">Bisa juga hubungi teman, keluarga, atau puskesmas terdekat.</p>
           </div>
         )}
 
@@ -93,10 +92,7 @@ export default function KawanPage() {
       </div>
 
       <div className="sticky bottom-[86px] z-20 flex flex-col gap-2.5 border-t border-hair bg-white/75 px-4 pb-3 pt-2.5 backdrop-blur-2xl lg:bottom-0 lg:rounded-b-[32px] lg:px-6 lg:pb-5">
-        <label className="flex items-center gap-2 text-[13px] text-sub">
-          <input type="checkbox" checked={allowOpenAI} onChange={event => setAllowOpenAI(event.target.checked)} className="size-4 accent-[#123B2E]" />
-          Izinkan kirim pertanyaan ke OpenAI selama chat ini
-        </label>
+        <p id="kawan-ai-info" className="text-[13px] text-sub">Pertanyaan tentang aplikasi dapat diproses oleh layanan AI.</p>
         <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]">
           {QUESTIONS.map((q) => (
             <button key={q} type="button" onClick={() => kirim(q)} className="nw-press h-9 shrink-0 rounded-full bg-mint px-4 text-[14px] font-semibold text-brand">
@@ -114,6 +110,7 @@ export default function KawanPage() {
           <label htmlFor="pesan" className="sr-only">Tulis pesan</label>
           <input
             id="pesan"
+            aria-describedby="kawan-ai-info"
             value={teks}
             maxLength={600}
             onChange={(e) => setTeks(e.target.value)}
