@@ -44,10 +44,9 @@ const IMMERSIVE = ['/narik', '/istirahat', '/cek-waras', '/pulang', '/tes-reaksi
 
 export interface ShellUser {
   displayName: string | null;
-  role: 'driver' | 'organizer';
 }
 
-const ShellContext = React.createContext<ShellUser>({ displayName: null, role: 'driver' });
+const ShellContext = React.createContext<ShellUser>({ displayName: null });
 
 /** Nama panggilan tanpa keterangan dalam kurung, mis. 'Pak Budi (Contoh)' jadi 'Pak Budi'. */
 export function useShellUser(): ShellUser & { shortName: string } {
@@ -74,13 +73,13 @@ function Sparkle() {
 }
 
 /** Kerangka aplikasi: tab bar mengambang di HP, sidebar di layar lebar (1024px ke atas). */
-export function MobileShell({ children, displayName, role }: { children: React.ReactNode } & ShellUser) {
+export function MobileShell({ children, displayName }: { children: React.ReactNode } & ShellUser) {
   const pathname = usePathname() ?? '';
   const immersive = IMMERSIVE.some((p) => pathname.startsWith(p));
   const shortName = (displayName ?? '').replace(/\s*\(.*\)\s*$/, '').split('@')[0] || 'Kawan';
 
   return (
-    <ShellContext.Provider value={{ displayName, role }}>
+    <ShellContext.Provider value={{ displayName }}>
       <div className="nw-ambient min-h-dvh font-nw text-ink antialiased">
         {immersive ? (
           <main className="flex min-h-dvh flex-col">{children}</main>
@@ -123,7 +122,7 @@ export function MobileShell({ children, displayName, role }: { children: React.R
                   <span className="grid h-9 w-9 place-items-center rounded-full bg-lime text-[14px] font-bold text-brand">{shortName.slice(0, 1)}</span>
                   <span className="flex flex-col leading-tight">
                     <span className="text-[14px] font-semibold">{shortName}</span>
-                    <span className="text-[12px] text-white/60">{role === 'organizer' ? 'Pengurus komunitas' : 'Pengemudi'}</span>
+                    <span className="text-[12px] text-white/60">Pengemudi</span>
                   </span>
                 </Link>
               </div>

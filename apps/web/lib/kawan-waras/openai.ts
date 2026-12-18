@@ -25,7 +25,10 @@ export async function askOpenAI(question: string, instructions: string, maxOutpu
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
-      console.warn("Kawan Waras: OpenAI request failed", response.status);
+      const payload: { error?: { code?: unknown } } | null = await response.json().catch(() => null);
+      const code = payload?.error?.code;
+      const safeCode = typeof code === "string" && /^[a-z][a-z0-9_]{0,63}$/.test(code) ? code : "unknown";
+      console.warn("Kawan Waras: OpenAI request failed", response.status, safeCode);
       return null;
     }
     const payload: ModelResponse = await response.json();

@@ -21,7 +21,7 @@ Panduan ini disusun untuk Tahap 1 (Fondasi) agar aplikasi dapat dijalankan lokal
      supabase link --project-ref <PROJECT_REF>
      supabase db push
      ```
-   - Atau salin isi `supabase/migrations/20261206000001_initial_schema.sql` dan jalankan di **SQL Editor** Supabase.
+   - Atau jalankan semua file di `supabase/migrations` secara berurutan di **SQL Editor** Supabase.
 4. Uji kebijakan **Row Level Security (RLS)**:
    - Jalankan `supabase/tests/rls_test.sql` di **SQL Editor** Supabase (atau `psql`).
    - Skrip berjalan di dalam transaksi `BEGIN ... ROLLBACK`, sehingga aman dijalankan dan akan melempar error jika ada celah RLS.
@@ -43,16 +43,12 @@ Panduan ini disusun untuk Tahap 1 (Fondasi) agar aplikasi dapat dijalankan lokal
 4. **Akun Demo untuk Tombol "Coba sebagai juri"**:
    - Di Supabase Dashboard → **Authentication → Users → Add user** (centang *Auto Confirm User*):
      1. Buat akun demo pengemudi (sesuai `DEMO_DRIVER_EMAIL` & `DEMO_DRIVER_PASSWORD`).
-     2. Buat akun demo pengurus (sesuai `DEMO_ORGANIZER_EMAIL` & `DEMO_ORGANIZER_PASSWORD`).
    - Lalu jalankan di SQL Editor untuk mengatur peran dan penanda demo:
      ```sql
      update public.profiles
      set role = 'driver', is_demo = true, display_name = 'Pak Budi (Contoh)'
      where id = (select id from auth.users where email = 'demo-pengemudi@narikwaras.example');
 
-     update public.profiles
-     set role = 'organizer', is_demo = true, display_name = 'Mas Joko (Contoh)'
-     where id = (select id from auth.users where email = 'demo-pengurus@narikwaras.example');
      ```
 
 ---
@@ -87,7 +83,6 @@ Panduan ini disusun untuk Tahap 1 (Fondasi) agar aplikasi dapat dijalankan lokal
    - `SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` *(hanya server)*
    - `DEMO_DRIVER_EMAIL`, `DEMO_DRIVER_PASSWORD` *(hanya server)*
-   - `DEMO_ORGANIZER_EMAIL`, `DEMO_ORGANIZER_PASSWORD` *(hanya server)*
    - `GEMINI_API_KEY`, `VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET` *(dipakai pada tahap berikutnya)*
 5. Klik **Deploy**. Setelah selesai, pastikan `https://<domain>.vercel.app/api/health` mengembalikan `{"ok":true,...}`.
 

@@ -25,14 +25,7 @@ export async function GET(request: Request) {
       return NextResponse.redirect(`${origin}/masuk?error=auth_failed`);
     }
 
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('id', data.user.id)
-      .maybeSingle();
-
-    const defaultDest = profile?.role === 'organizer' ? '/komunitas' : '/beranda';
-    const dest = requestedNext ?? defaultDest;
+    const dest = requestedNext ?? '/beranda';
 
     return NextResponse.redirect(`${origin}${dest}`);
   } catch {

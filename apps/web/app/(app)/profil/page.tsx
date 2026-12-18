@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Orb } from "@/components/nw/Orb";
@@ -34,7 +33,7 @@ async function ProfileContent({ searchParams }: Pick<PageProps<"/profil">, "sear
     searchParams,
     supabase.from("driver_settings").select("ride_apps,daily_limit_minutes,departure_time").eq("user_id", userId).maybeSingle(),
     supabase.from("quiet_hours").select("starts_at,ends_at").eq("user_id", userId).maybeSingle(),
-    supabase.from("consents").select("purpose,granted").eq("user_id", userId),
+    supabase.from("consents").select("purpose,granted").eq("user_id", userId).in("purpose", Object.keys(consentOptions)),
   ]);
   const status = params.status;
   const notice = typeof status === "string" && Object.hasOwn(notices, status) ? notices[status as keyof typeof notices] : null;
@@ -132,7 +131,6 @@ async function ProfileContent({ searchParams }: Pick<PageProps<"/profil">, "sear
           ) : <p className="text-sm">Penghapusan akun belum diaktifkan di server.</p>}
         </div>
       </details>
-      <Link href="/komunitas" className={row + " nw-glass rounded-[22px]"}>Komunitas</Link>
       <form action={signOut}>
         <button className="nw-glass min-h-[52px] w-full rounded-[22px] text-[17px] text-stop">Keluar</button>
       </form>

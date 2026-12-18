@@ -4,13 +4,11 @@ import {
   DRIVER_NAV_ITEMS,
   DefaultNavLink,
   NavIcon,
-  ORGANIZER_NAV_ITEM,
   type AppShellLinkProps,
 } from './BottomNav.js';
 
 export interface AppShellProps {
   currentPath: string;
-  role?: 'driver' | 'organizer';
   displayName?: string | null;
   isDemo?: boolean;
   onSignOut?: () => void;
@@ -20,18 +18,12 @@ export interface AppShellProps {
 
 export function AppShell({
   currentPath,
-  role = 'driver',
   displayName,
   isDemo = false,
   onSignOut,
   LinkComponent = DefaultNavLink,
   children,
 }: AppShellProps) {
-  const navItems =
-    role === 'organizer'
-      ? [ORGANIZER_NAV_ITEM, DRIVER_NAV_ITEMS[4]]
-      : DRIVER_NAV_ITEMS;
-
   return (
     <div className="min-h-screen bg-[#FAF7F2] text-[#17231E] lg:flex">
       {/* Sidebar laptop (>=1024px) */}
@@ -43,7 +35,7 @@ export function AppShell({
           </div>
 
           <nav aria-label="Navigasi utama" className="space-y-1.5">
-            {navItems.map((item) => {
+            {DRIVER_NAV_ITEMS.map((item) => {
               const active =
                 currentPath === item.href || currentPath.startsWith(`${item.href}/`);
               return (
@@ -68,7 +60,7 @@ export function AppShell({
 
         <div className="border-t border-white/15 pt-4 text-sm">
           <p className="font-semibold text-[#FAF7F2]">
-            {displayName || (role === 'organizer' ? 'Pengurus' : 'Pengemudi')}
+            {displayName || 'Pengemudi'}
           </p>
           {isDemo && (
             <span className="mt-1 inline-block rounded-full bg-[#F5B83D] px-2.5 py-0.5 text-xs font-semibold text-[#123B2E]">
@@ -116,7 +108,7 @@ export function AppShell({
       </div>
 
       {/* Navigasi bawah di HP (<1024px) */}
-      <BottomNav items={navItems} currentPath={currentPath} LinkComponent={LinkComponent} />
+      <BottomNav items={DRIVER_NAV_ITEMS} currentPath={currentPath} LinkComponent={LinkComponent} />
     </div>
   );
 }

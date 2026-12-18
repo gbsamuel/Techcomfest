@@ -118,7 +118,7 @@ export default function KawanPage() {
               Healing119
               <span className="text-[14px] font-normal text-white/60">Telepon 119, lalu tekan 8</span>
             </a>
-            <p className="text-sm leading-snug text-sub">Bisa juga hubungi teman, paguyuban, atau puskesmas terdekat.</p>
+            <p className="text-sm leading-snug text-sub">Bisa juga hubungi teman, keluarga, atau puskesmas terdekat.</p>
           </div>
         )}
 

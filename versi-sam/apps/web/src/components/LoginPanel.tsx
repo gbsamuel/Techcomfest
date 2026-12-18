@@ -99,16 +99,14 @@ export function LoginPanel({ initialError, nextPath, demoOnly = false }: LoginPa
     }
   }
 
-  async function handleDemoLogin(role: 'driver' | 'organizer') {
+  async function handleDemoLogin() {
     setError(null);
     setMessage(null);
-    setLoadingAction(`demo-${role}`);
+    setLoadingAction('demo');
 
     try {
       const res = await fetch('/api/auth/demo', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ role }),
       });
 
       const payload = (await res.json()) as {
@@ -149,11 +147,8 @@ export function LoginPanel({ initialError, nextPath, demoOnly = false }: LoginPa
       <div className="nw-glass flex flex-col gap-3 rounded-[24px] p-5">
         <p className="text-[17px] font-semibold tracking-[-0.01em]">Coba tanpa daftar</p>
         <p className="-mt-1 text-[14px] leading-[1.45] text-sub">Langsung pakai tanpa bikin akun.</p>
-        <button type="button" onClick={() => handleDemoLogin('driver')} disabled={busy} className="nw-btn nw-btn-primary h-[50px] text-[16px] disabled:opacity-40">
-          {loadingAction === 'demo-driver' ? 'Masuk...' : 'Masuk sebagai pengemudi'}
-        </button>
-        <button type="button" onClick={() => handleDemoLogin('organizer')} disabled={busy} className="nw-btn h-[50px] bg-fill text-[16px] text-ink disabled:opacity-40">
-          {loadingAction === 'demo-organizer' ? 'Masuk...' : 'Masuk sebagai pengurus'}
+        <button type="button" onClick={handleDemoLogin} disabled={busy} className="nw-btn nw-btn-primary h-[50px] text-[16px] disabled:opacity-40">
+          {loadingAction === 'demo' ? 'Masuk...' : 'Masuk sebagai pengemudi'}
         </button>
       </div>
 

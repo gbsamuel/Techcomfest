@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Orb } from '@/components/nw/Orb';
 import { useShellUser } from '@/components/nw/MobileShell';
@@ -12,7 +11,7 @@ const PENGATURAN = ['Aplikasi ojol', 'Batas jam kerja', 'Notifikasi', 'Unduh dat
 
 export default function ProfilPage() {
   const router = useRouter();
-  const { shortName, role } = useShellUser();
+  const { shortName } = useShellUser();
   const [berangkat, setBerangkat] = useLocal<string>('jam-berangkat', '06:30');
 
   async function keluar() {
@@ -31,7 +30,7 @@ export default function ProfilPage() {
       <div className="flex flex-col items-center gap-3 py-4">
         <Orb size={84} tone="lime" face="happy" shadow />
         <p className="text-[24px] font-semibold tracking-[-0.02em]">{shortName}</p>
-        <p className="text-[14px] text-sub">{role === 'organizer' ? 'Pengurus komunitas' : 'Pengemudi'}</p>
+        <p className="text-[14px] text-sub">Pengemudi</p>
       </div>
 
       <label className="nw-glass flex min-h-[64px] items-center justify-between gap-4 rounded-[22px] px-5 py-3">
@@ -55,13 +54,6 @@ export default function ProfilPage() {
           </div>
         ))}
       </div>
-
-      {role === 'organizer' && (
-        <Link href="/komunitas" className="nw-glass flex min-h-[52px] items-center justify-between rounded-[22px] px-5 text-[17px]">
-          Komunitas
-          <svg width="8" height="14" viewBox="0 0 8 14" fill="none" stroke="#A1A1A6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M1 1l6 6-6 6" /></svg>
-        </Link>
-      )}
 
       <button type="button" onClick={keluar} className="nw-glass min-h-[52px] rounded-[22px] text-[17px] text-stop">
         Keluar

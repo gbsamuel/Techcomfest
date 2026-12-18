@@ -203,7 +203,7 @@ export default function LegaPage() {
               <span className="whitespace-nowrap">Healing119</span>
               <span className="text-right text-[13px] font-semibold text-white/65">Telepon 119, lalu tekan 8</span>
             </a>
-            <p className="text-[14px] leading-[1.45] text-white/70">Bisa juga hubungi teman, paguyuban, atau puskesmas terdekat.</p>
+            <p className="text-[14px] leading-[1.45] text-white/70">Bisa juga hubungi teman, keluarga, atau puskesmas terdekat.</p>
           </section>
         </div>
       </div>

@@ -42,7 +42,7 @@ export const HELP_CONTACTS: HelpContact[] = [
     note: "Teman bicara dari tenaga terlatih, gratis. Kadang perlu antre sebentar.",
   },
   { id: "puskesmas", name: "Puskesmas terdekat", note: "Tanyakan layanan konsultasi kesehatan jiwa di sana." },
-  { id: "orang_dekat", name: "Orang yang kamu percaya", note: "Keluarga, teman, atau sesama driver di paguyuban. Cerita itu bukan tanda lemah." },
+  { id: "orang_dekat", name: "Orang yang kamu percaya", note: "Keluarga, teman, atau sesama pengemudi yang kamu kenal. Cerita itu bukan tanda lemah." },
 ];
 
 export const HELP_SCREEN = {

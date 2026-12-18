@@ -43,7 +43,6 @@ Buka **Beranda → Profil** untuk menyimpan aplikasi ojol, batas jam harian, jam
 
 - **Hapus akun.** Atur `SUPABASE_SERVICE_ROLE_KEY` pada server. Alur saat ini meminta kata sandi akun email dan konfirmasi eksplisit. Relasi database menghapus catatan milik akun saat akun dihapus.
 - **PHQ-4.** Panggil `recordPhq4Scores(gad2, phq2, outcome)` dari alur server setelah skoring A. Simpan kedua skor dan hasil model. Fungsi database memeriksa persetujuan kesehatan dan membatasi satu catatan per 14 hari.
-- **Komunitas.** Pengurus dapat membuat baris `communities` miliknya dan membagikan kode undangan. Anggota bergabung lewat `join_community` setelah memberi persetujuan. `community_weekly_work` mengembalikan rata-rata jam kerja pekan lalu di luar jeda untuk pengurus, jika setidaknya 10 anggota yang menyetujui ikut menyumbang data.
 - **Web Push.** Atur `NEXT_PUBLIC_VAPID_PUBLIC_KEY` dan aktifkan persetujuan notifikasi untuk mendaftarkan perangkat dari Profil. Pencabutan persetujuan menghapus langganan server. Pengiriman dan jadwal pengingat belum aktif.
 
 ## Fungsi baca Kawan Waras
@@ -57,7 +56,7 @@ Kawan Waras memakai fungsi server di [`lib/kawan-waras/read-tools.ts`](lib/kawan
 
 Rentang inklusif memakai tanggal WIB berformat `YYYY-MM-DD`, maksimal 31 hari, sampai hari ini. Respons sukses berupa `{ ok: true, data }`. Respons gagal berupa `{ ok: false, error }`, dengan kode `invalid_range`, `unauthenticated`, atau `unavailable`.
 
-Bila pengguna mengizinkan OpenAI di halaman Kawan Waras, server mengirim pesan saat ini ke Responses API untuk memahami maksudnya. Jawaban tentang jadwal, prediksi, dan ringkasan dibuat dari Supabase di server. Konfigurasi server memakai `OPENAI_API_KEY` dan `OPENAI_MODEL_CLASSIFIER`.
+Kawan Waras memakai Gemini jika `GEMINI_API_KEY` terisi. `GEMINI_MODEL` memakai `gemini-3.5-flash-lite` sebagai bawaan. Hanya pertanyaan umum dengan kosakata aplikasi yang dikirim ke Gemini. Jawaban tentang jadwal, prediksi, dan ringkasan dibuat dari Supabase di server. Pesan yang terdeteksi sebagai krisis mengikuti alur bantuan lokal. Untuk memakai OpenAI, kosongkan `GEMINI_API_KEY` dan isi `OPENAI_API_KEY` serta `OPENAI_MODEL_CLASSIFIER`.
 
 ## Menjalankan aplikasi secara lokal
 
@@ -83,7 +82,7 @@ npm.cmd run dev -- --hostname 127.0.0.1
 
 Buka [Narik Waras di localhost](http://127.0.0.1:3000/). Di macOS atau Linux, gunakan `npm` sebagai pengganti `npm.cmd` dan `cp .env.example .env.local` untuk membuat konfigurasi pertama kali.
 
-Terapkan migrasi yang belum berjalan dari [supabase/migrations](../../supabase/migrations) sesuai urutan nama file. Migrasi Profil, PHQ-4, Komunitas, dan Web Push dijalankan setelah migrasi perluasan Cek Waras dan penyimpanan Tes Reaksi.
+Terapkan migrasi yang belum berjalan dari [supabase/migrations](../../supabase/migrations) sesuai urutan nama file.
 
 Lihat [kontrak data Supabase](../../supabase/model-data-contract.md) untuk pemetaan paket model PR #9 dan cara menguji migrasinya.
 
