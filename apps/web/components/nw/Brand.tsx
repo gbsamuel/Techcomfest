@@ -1,11 +1,23 @@
 import React from 'react';
 import { Orb, type OrbMood, type OrbTone } from './Orb';
 
-/** Logo Narik Waras: karakter kecil + nama. */
+/** Lambang Narik Waras: helm dari samping, kacanya tersenyum. */
+export function HelmMark({ light = false, size = 28 }: { light?: boolean; size?: number }) {
+  return (
+    <svg viewBox="12 22 178 146" height={size} width={Math.round(size * 1.22)} className="shrink-0" aria-hidden="true">
+      <path d="M116 96h60c5 0 8 3 8 8 0 27-13 46-37 51l-23 5c-5 1-8-2-8-7z" fill="#CFEA5A" />
+      <path d="M18 112C18 62 56 28 104 28c36 0 66 20 76 50 2 6-2 10-8 10h-50c-9 0-14 5-14 14v42c0 5-3 8-8 8H56c-24 0-38-16-38-40z" fill={light ? '#F7F9EF' : '#123B2E'} />
+      <path d="M48 100c4-24 20-41 46-46" fill="none" stroke="#2F8F6B" strokeWidth="12" strokeLinecap="round" />
+      <path d="M134 123q12 11 24 0" fill="none" stroke="#123B2E" strokeWidth="8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** Logo Narik Waras: helm + nama. */
 export function Logo({ light = false, size = 28 }: { light?: boolean; size?: number }) {
   return (
     <span className="inline-flex items-center gap-2.5">
-      <Orb size={size} tone="lime" face="happy" />
+      <HelmMark size={size} light={light} />
       <span className="leading-none">
         <span className={`text-[18px] font-extrabold tracking-[-0.03em] ${light ? 'text-white' : 'text-brand'}`}>Narik Waras</span>
       </span>
