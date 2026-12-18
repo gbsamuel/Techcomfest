@@ -10,15 +10,16 @@ import { readPlannerResults, type StoredPlan } from "@/lib/jadwal/data";
 import { dateKey, dayStart, shiftDay } from "@/lib/jadwal/planner";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { updateSchedule } from "./actions";
+import { ScheduleSubmitButton } from "./submit-button";
 
 const notices: Record<string, string> = {
   tersimpan: "Jadwal dan perkiraan yang tersedia sudah disimpan.",
+  diperbarui: "Jadwal otomatis sudah dihitung ulang. Jam bisa tetap sama jika data dan pengaturanmu sama.",
   "belum-aktif": "Penyimpanan jadwal belum diaktifkan di server.",
-  "jam-berangkat": "Isi jam berangkat di Profil untuk membuat jadwal.",
   persetujuan: "Aktifkan persetujuan data kesehatan di Profil untuk membuat jadwal dari riwayatmu.",
   tanggal: "Tanggal sudah berganti. Pilih jadwal hari ini atau besok.",
   pergeseran: "Jam tersebut tidak bisa disimpan karena jadwal akan keluar dari rentang yang diperbolehkan. Coba pergeseran lain.",
-  berubah: "Jadwal sudah diperbarui. Periksa versi terbaru sebelum menggeser lagi.",
+  berubah: "Jadwal sudah berubah sejak halaman ini dibuka. Periksa jadwal terbaru.",
   gagal: "Jadwal belum bisa disimpan. Coba lagi.",
 };
 
@@ -81,9 +82,10 @@ async function ScheduleContent({ searchParams }: Pick<PageProps<"/jadwal">, "sea
   const date = viewingToday ? today : shiftDay(today, 1);
   const label = viewingToday ? "Hari ini" : "Besok";
   const notice = typeof status === "string" && Object.hasOwn(notices, status) ? notices[status] : null;
-  const [results, week] = await Promise.all([
+  const [results, week, settings] = await Promise.all([
     readPlannerResults(supabase, userId, date, date).catch(() => null),
     readWeekWork(supabase, userId, now),
+    supabase.from("driver_settings").select("departure_time").eq("user_id", userId).maybeSingle(),
   ]);
   const header = (
     <div className="flex items-end justify-between gap-4 px-1 lg:px-0">
@@ -98,7 +100,7 @@ async function ScheduleContent({ searchParams }: Pick<PageProps<"/jadwal">, "sea
   const plan = results.plans.at(0);
   const prediction = results.predictions.at(0);
   const hasWork = plan?.blocks.some(block => block.kind === "narik");
-  const canUpdate = results.consent && plan?.source !== "edited";
+  const canUpdate = plan?.source !== "edited";
   const day = (
     <div className="nw-anim-in flex flex-col gap-4">
       <time className="sr-only" dateTime={date}>{dayLabel.format(dayStart(date))}</time>
@@ -110,15 +112,27 @@ async function ScheduleContent({ searchParams }: Pick<PageProps<"/jadwal">, "sea
       {plan ? <Timeline plan={plan} date={date} /> : <p className={panel}>Belum ada jadwal tersimpan.</p>}
       {plan && !hasWork && <p className="px-1 text-sm text-sub">Jadwal ini menyarankan waktu untuk istirahat.</p>}
       {plan?.source === "edited" && <p className="px-1 text-sm text-sub">Jadwal sudah kamu sesuaikan.</p>}
-      {(canUpdate || (results.consent && hasWork)) && (
+      {results.consent && settings.error && (
+        <p role="alert" className={panel}>Jam berangkat belum bisa dimuat. Coba muat ulang.</p>
+      )}
+      {results.consent && !settings.error && !settings.data?.departure_time && (
+        <div className={panel + " flex flex-col items-start gap-3"}>
+          <p>Isi jam berangkat biasa supaya Narik Waras bisa menyusun jadwal.</p>
+          <Link href="/profil#jam-berangkat" className={button}>Isi jam berangkat di Profil</Link>
+        </div>
+      )}
+      {results.consent && settings.data?.departure_time && (canUpdate || hasWork) && (
         <div className={panel + " grid gap-4"}>
           {canUpdate && (
             <form action={updateSchedule}>
               <input type="hidden" name="date" value={date} />
-              <button className={button} type="submit">{plan ? "Perbarui jadwal" : "Buat jadwal"}</button>
+              {plan && <input type="hidden" name="mode" value="refresh" />}
+              <ScheduleSubmitButton className={button} pendingLabel={plan ? "Memperbarui jadwal…" : "Membuat jadwal…"}>
+                {plan ? "Perbarui jadwal" : "Buat jadwal"}
+              </ScheduleSubmitButton>
             </form>
           )}
-          {results.consent && plan && hasWork && (
+          {plan && hasWork && (
             <form action={updateSchedule} className="grid gap-3">
               <input type="hidden" name="date" value={date} />
               <input type="hidden" name="version" value={plan.updated_at} />
@@ -131,7 +145,9 @@ async function ScheduleContent({ searchParams }: Pick<PageProps<"/jadwal">, "sea
                   ))}
                 </select>
               </label>
-              <button type="submit" className="nw-btn nw-glass min-h-11 w-fit rounded-full px-5 text-sm font-semibold text-brand">Simpan pergeseran</button>
+              <ScheduleSubmitButton pendingLabel="Menyimpan pergeseran…" className="nw-btn nw-glass min-h-11 w-fit rounded-full px-5 text-sm font-semibold text-brand">
+                Simpan pergeseran
+              </ScheduleSubmitButton>
             </form>
           )}
         </div>

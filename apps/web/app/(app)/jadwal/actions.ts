@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
 import { readPlannerHistory, writePlannerResult } from "@/lib/jadwal/data";
 import { calculatePlanner, dateKey, shiftDay, shiftPlan } from "@/lib/jadwal/planner";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -18,6 +19,7 @@ export async function updateSchedule(formData: FormData) {
   const returnTo = date === today ? "/jadwal?hari=ini&" : "/jadwal?";
   const version = formData.get("version");
   const isEdit = version !== null;
+  const isRefresh = formData.get("mode") === "refresh";
   const admin = createSupabaseAdminClient();
   if (!admin) redirect(returnTo + "status=belum-aktif");
 
@@ -34,15 +36,33 @@ export async function updateSchedule(formData: FormData) {
         if (result.plan || result.prediction) {
           const saved = await writePlannerResult(admin, userId, date, now, result);
           if (!saved) status = "persetujuan";
-          else if (result.plan) status = "tersimpan";
+          else {
+            revalidatePath("/jadwal");
+            revalidatePath("/beranda");
+            if (result.plan) {
+              status = "tersimpan";
+              if (isRefresh) {
+                const current = await client.from("plans").select("source,created_at")
+                  .eq("user_id", userId).eq("date", date).single();
+                if (current.error) throw current.error;
+                const wasUpdated = current.data.source === "auto" &&
+                  Date.parse(current.data.created_at) === now.getTime();
+                status = wasUpdated ? "diperbarui" : "berubah";
+              }
+            }
+          }
         }
       } else {
         const validVersion = typeof version === "string" && Number.isFinite(Date.parse(version));
         const edited = result.plan && result.earliestStart && typeof offset === "string" && /^-?\d{1,3}$/.test(offset)
           ? shiftPlan(result.plan, Number(offset), result.earliestStart) : null;
         if (!edited || !validVersion) status = "pergeseran";
-        else status = await writePlannerResult(admin, userId, date, now, { ...result, plan: edited }, version)
-          ? "tersimpan" : "berubah";
+        else {
+          const saved = await writePlannerResult(admin, userId, date, now, { ...result, plan: edited }, version);
+          status = saved ? "tersimpan" : "berubah";
+          revalidatePath("/jadwal");
+          revalidatePath("/beranda");
+        }
       }
     }
   } catch {
