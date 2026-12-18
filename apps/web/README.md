@@ -48,16 +48,16 @@ Buka **Beranda → Profil** untuk menyimpan aplikasi ojol, batas jam harian, jam
 
 ## Fungsi baca Kawan Waras
 
-Gunakan fungsi server di [`lib/kawan-waras/read-tools.ts`](lib/kawan-waras/read-tools.ts) dari handler chat. Fungsi mengambil pengguna dari sesi Supabase dan membaca tabel miliknya melalui RLS.
+Kawan Waras memakai fungsi server di [`lib/kawan-waras/read-tools.ts`](lib/kawan-waras/read-tools.ts). Fungsi mengambil pengguna dari sesi Supabase dan membaca tabel miliknya melalui RLS.
 
-| Nama tool Gemini | Fungsi TypeScript | Hasil |
+| Ringkasan | Fungsi TypeScript | Hasil |
 | --- | --- | --- |
 | `get_summary` | `getSummary({ from, to })` | Jumlah sesi, menit narik di luar jeda, dan menit istirahat. Sesi aktif dihitung sampai waktu permintaan. Bila belum ada sesi, durasi bernilai `null`. |
 | `get_trends` | `getTrends({ from, to })` | Jumlah hari yang tercatat, rata-rata tidur, serta durasi tidur dan label suasana hati per tanggal. Hari tanpa catatan dilewati. |
 
 Rentang inklusif memakai tanggal WIB berformat `YYYY-MM-DD`, maksimal 31 hari, sampai hari ini. Respons sukses berupa `{ ok: true, data }`. Respons gagal berupa `{ ok: false, error }`, dengan kode `invalid_range`, `unauthenticated`, atau `unavailable`.
 
-Handler chat memakai hasil seperlunya setelah memeriksa persetujuan pengguna. Aksi simpan dari Kawan Waras mengikuti alur konfirmasi pengguna.
+Bila pengguna mengizinkan OpenAI di halaman Kawan Waras, server mengirim pesan saat ini ke Responses API untuk memahami maksudnya. Jawaban tentang jadwal, prediksi, dan ringkasan dibuat dari Supabase di server. Konfigurasi server memakai `OPENAI_API_KEY` dan `OPENAI_MODEL_CLASSIFIER`.
 
 ## Menjalankan aplikasi secara lokal
 

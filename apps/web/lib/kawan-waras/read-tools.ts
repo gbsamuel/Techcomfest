@@ -1,5 +1,5 @@
 import "server-only";
-import { dateInJakarta, legacyMoods, moods } from "@/app/cek-waras/fields";
+import { dateInJakarta, legacyMoods, moods } from "@/app/(app)/cek-waras/fields";
 import { shiftDuration, type ShiftWithBreaks } from "@/lib/narik/duration";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 

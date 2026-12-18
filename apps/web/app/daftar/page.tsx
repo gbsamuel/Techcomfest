@@ -1,3 +1,5 @@
+import { Orb } from "@/components/nw/Orb";
+import { accountInput, accountPanel } from "@/components/account-ui";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -14,7 +16,7 @@ const errors = new Map([
   ["gagal", "Pendaftaran belum berhasil. Coba lagi."],
 ]);
 
-const inputClass = "min-h-12 rounded-lg border border-slate-500 bg-white px-3 py-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800";
+const inputClass = accountInput;
 
 async function SignUpForm({ searchParams }: Pick<PageProps<"/daftar">, "searchParams">) {
   const supabase = await createSupabaseServerClient();
@@ -39,7 +41,7 @@ async function SignUpForm({ searchParams }: Pick<PageProps<"/daftar">, "searchPa
 
   const message = typeof status === "string" ? errors.get(status) : undefined;
   return (
-    <form action={signUp} className="grid gap-4">
+    <form action={signUp} className={accountPanel + " grid gap-4"}>
       {message && <p role="alert" className="text-red-700">{message}</p>}
       <label className="grid gap-1 font-medium">
         Email
@@ -56,7 +58,7 @@ async function SignUpForm({ searchParams }: Pick<PageProps<"/daftar">, "searchPa
         <input name="password_confirmation" type="password" autoComplete="new-password"
           minLength={8} required className={inputClass} />
       </label>
-      <button type="submit" className="min-h-12 rounded-lg bg-emerald-900 px-4 py-2.5 font-semibold text-white hover:bg-emerald-800">
+      <button type="submit" className="nw-btn nw-btn-primary min-h-12 px-5">
         Buat akun
       </button>
     </form>
@@ -65,13 +67,13 @@ async function SignUpForm({ searchParams }: Pick<PageProps<"/daftar">, "searchPa
 
 export default function SignUpPage({ searchParams }: PageProps<"/daftar">) {
   return (
-    <main className="mx-auto grid max-w-sm gap-5 p-6">
+    <main className="nw-ambient min-h-dvh font-nw text-ink"><div className="mx-auto grid max-w-[440px] justify-items-stretch gap-5 px-5 py-8 lg:py-16">
       <Link href="/" className="w-fit underline">Narik Waras</Link>
-      <h1 className="text-2xl font-semibold">Daftar</h1>
+      <Orb className="justify-self-center" size={84} tone="lime" face="happy" shadow /><h1 className="text-center text-[30px] font-extrabold tracking-tight">Daftar Narik Waras</h1>
       <Suspense fallback={<p>Menyiapkan formulir daftar…</p>}>
         <SignUpForm searchParams={searchParams} />
       </Suspense>
       <p className="text-sm text-slate-700">Sudah punya akun? <Link href="/masuk" className="font-semibold text-emerald-900 underline">Masuk</Link></p>
-    </main>
+    </div></main>
   );
 }

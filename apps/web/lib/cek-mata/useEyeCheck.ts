@@ -1,5 +1,5 @@
 // SALINAN dari model/packages/hooks/src/cek-mata/useEyeCheck.ts (memakai React 19 milik web).
-// Ubah di model/ dulu, lalu salin ke sini supaya keduanya tetap sama.
+// Aplikasi Next.js memakai worker klasik dan WASM dari paket lokal.
 /**
  * Hook Cek Mata — LOGIKA SAJA, tanpa tampilan (B yang mendesain meter mata & layar kalibrasi).
  *
@@ -33,8 +33,6 @@ import {
 } from "@narik-waras/models";
 import type { EyeWorkerIn, EyeWorkerOut } from "./eye-worker";
 
-export const MEDIAPIPE_VERSION = "1.3.0";
-export const DEFAULT_WASM_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MEDIAPIPE_VERSION}/wasm`;
 export const DEFAULT_MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
@@ -185,7 +183,7 @@ export function useEyeCheck(options: UseEyeCheckOptions = {}) {
   const preload = useCallback((): Promise<void> => {
     if (readyRef.current) return readyRef.current;
     if (!supported()) return Promise.reject(new Error("unsupported"));
-    const w = new Worker(new URL("./eye-worker.ts", import.meta.url), { type: "module" });
+    const w = new Worker(new URL("./eye-worker.ts", import.meta.url));
     workerRef.current = w;
     readyRef.current = new Promise<void>((resolve, reject) => {
       w.addEventListener("message", (e: MessageEvent<EyeWorkerOut>) => {
@@ -209,7 +207,7 @@ export function useEyeCheck(options: UseEyeCheckOptions = {}) {
     });
     w.postMessage({
       type: "init",
-      wasmBase: optsRef.current.wasmBase ?? DEFAULT_WASM_BASE,
+      wasmBase: optsRef.current.wasmBase,
       modelUrl: optsRef.current.modelUrl ?? DEFAULT_MODEL_URL,
     } satisfies EyeWorkerIn);
     readyRef.current.catch(() => {
@@ -218,7 +216,6 @@ export function useEyeCheck(options: UseEyeCheckOptions = {}) {
       workerRef.current = null;
     });
     return readyRef.current;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const stopLoop = () => {
@@ -314,7 +311,14 @@ export function useEyeCheck(options: UseEyeCheckOptions = {}) {
           await video.play();
           src = video;
         }
-        await ready;
+        try {
+          await ready;
+        } catch {
+          releaseCamera();
+          setStatus("error");
+          setError("Kamera terbuka, tetapi model Cek Mata gagal dimuat.");
+          return false;
+        }
         sourceRef.current = src;
         samplesRef.current = [];
         lastBrightnessRef.current = null;
