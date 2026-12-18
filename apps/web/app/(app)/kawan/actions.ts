@@ -9,6 +9,8 @@ import { getSummary, getTrends } from "@/lib/kawan-waras/read-tools";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 const noMatch = "Aku bisa bantu menemukan jadwal, perkiraan beban pikiran, ringkasan narik, ringkasan tidur, dan pengaturan profil.";
+const introReply = "Salam kenal! Aku Kawan Waras. Mau tanya jadwal, jam narik, atau tidurmu minggu ini?";
+const filteredReply = "Pertanyaan ini nggak aku kirim ke AI, karena mungkin ada data pribadimu. Coba tanya dengan kata yang lebih umum, misalnya: sebaiknya narik berapa jam sehari?";
 const timeLabel = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
 const blockLabels = { narik: "Narik", istirahat: "Istirahat", tidur: "Tidur" };
 const intents = ["jadwal-hari-ini", "jadwal-besok", "prediksi-hari-ini", "prediksi-besok", "narik", "narik-hari-ini", "tidur", "tidur-hari-ini", "profil", "umum"] as const;
@@ -85,7 +87,8 @@ export async function replyKawan(message: string) {
     : null;
   const intent = fromModel?.intent === "umum" ? local : fromModel?.intent ?? local;
   if (intent === "umum") {
-    return { text: fromModel?.reply || (aiQuestion && !fromModel ? "Jawaban AI belum tersedia. " + noMatch : noMatch) };
+    if (!aiQuestion) return { text: /\bnama\s*(?:aku|saya|ku|gue|gw)\b/i.test(message) ? introReply : filteredReply };
+    return { text: fromModel?.reply || (fromModel ? noMatch : "Jawaban AI belum tersedia. " + noMatch) };
   }
   if (intent === "profil") {
     return { text: "Buka menu Profil, ubah jam berangkat, aplikasi ojol, atau batas jam kerja, lalu tekan Simpan pengaturan.", href: "/profil" };
