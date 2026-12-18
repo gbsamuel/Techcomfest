@@ -58,7 +58,7 @@ async function ProfileContent({ searchParams }: Pick<PageProps<"/profil">, "sear
               <span className="block text-[17px]">Jam berangkat biasa</span>
               <span className="block text-[13px] text-sub">Narik malam juga bisa. Dipakai untuk pengingat Cek Waras dan jadwal.</span>
             </span>
-            <input className="h-11 shrink-0 rounded-xl bg-mint px-3 text-[17px] font-bold text-brand tabular-nums" name="departure_time" type="time" defaultValue={settings.data?.departure_time?.slice(0, 5)} />
+            <input id="jam-berangkat" className="h-11 shrink-0 rounded-xl bg-mint px-3 text-[17px] font-bold text-brand tabular-nums" name="departure_time" type="time" defaultValue={settings.data?.departure_time?.slice(0, 5)} />
           </label>
           <div className="nw-glass overflow-hidden rounded-[22px]">
             <details className="border-b border-hair">
